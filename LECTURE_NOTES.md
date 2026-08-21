@@ -31,19 +31,19 @@ source ~/.zshrc     # macOS 默认 zsh
 pixi --version
 ```
 
-Windows 使用原生 CMD，不使用 WSL：
+Windows 使用 PowerShell，不使用 WSL：
 
 本仓库提供原生 `win-64` 环境。
 
-在 CMD 中使用同一国内镜像安装 Pixi：
+在 PowerShell 中使用同一国内镜像安装 Pixi：
 
-```bat
-powershell -ExecutionPolicy ByPass -c "irm https://conda.spongemm.cn/pixi/install.ps1 | iex"
+```powershell
+irm https://conda.spongemm.cn/pixi/install.ps1 | iex
 ```
 
-关闭并重新打开 CMD，检查版本：
+关闭并重新打开 PowerShell，检查版本：
 
-```bat
+```powershell
 pixi --version
 ```
 
@@ -66,7 +66,7 @@ git -C SPONGE rev-parse HEAD
 
 保存输出的提交号。SPONGE 2 当前是预发布版本，不能只记录版本名。
 
-Windows CMD 使用相同的 `git clone` 和 `cd` 命令。
+Windows PowerShell 使用相同的 `git clone` 和 `cd` 命令。
 
 ## 1.3 选择并编译 SPONGE
 
@@ -101,19 +101,19 @@ pixi run -e "$SPONGE_ENV" compile 4
 pixi run -e "$SPONGE_ENV" SPONGE --help
 ```
 
-Windows CMD 示例：
+Windows PowerShell 示例：
 
-```bat
+```powershell
 cd SPONGE
-set SPONGE_ENV=dev-cuda13
-pixi install -e %SPONGE_ENV%
-pixi run -e %SPONGE_ENV% install-msvc
-pixi run -e %SPONGE_ENV% configure
-pixi run -e %SPONGE_ENV% compile 4
-pixi run -e %SPONGE_ENV% SPONGE --help
+$env:SPONGE_ENV = "dev-cuda13"
+pixi install -e $env:SPONGE_ENV
+pixi run -e $env:SPONGE_ENV install-msvc
+pixi run -e $env:SPONGE_ENV configure
+pixi run -e $env:SPONGE_ENV compile 4
+pixi run -e $env:SPONGE_ENV SPONGE --help
 ```
 
-Windows 无 NVIDIA GPU 时将第一条设置命令改为 `set SPONGE_ENV=dev-cpu`。Windows 全程使用原生 CMD。
+Windows 无 NVIDIA GPU 时将第一条设置命令改为 `$env:SPONGE_ENV = "dev-cpu"`。Windows 全程使用 PowerShell。
 
 完整的 CUDA、HIP、CPU、MPI 和故障处理命令见 `docs/SPONGE_INSTALL.md`。
 
@@ -129,12 +129,14 @@ pixi install
 pixi run check-env
 ```
 
-Windows CMD：
+Windows PowerShell：
 
-```bat
+```powershell
 cd ..\SPONGE-hands-on-tutorial
-set "SPONGE_BIN=..\SPONGE\.pixi\envs\%SPONGE_ENV%\bin\SPONGE.exe"
-if not exist "%SPONGE_BIN%" echo SPONGE executable not found
+$env:SPONGE_BIN = "..\SPONGE\.pixi\envs\$env:SPONGE_ENV\bin\SPONGE.exe"
+if (-not (Test-Path $env:SPONGE_BIN)) {
+    throw "SPONGE executable not found: $env:SPONGE_BIN"
+}
 pixi install
 pixi run check-env
 ```
@@ -268,10 +270,12 @@ md_name = "Ala12 extended minimization"
 mode = "minimization"
 step_limit = 5000
 default_in_file_prefix = "ALA12"
-write_information_interval = 500
-write_mdout_interval = 500
-write_restart_file_interval = 1000
-print_zeroth_frame = 1
+print_zeroth_frame = true
+
+[write.interval]
+information = 500
+mdout = 500
+restart = 1000
 ```
 
 输出的 `restart_coordinate.txt` 传给 NVT。
@@ -291,13 +295,17 @@ coordinate_in_file = "start_coordinate.txt"
 velocity_in_file = "start_velocity.txt"
 
 constrain_mode = "SHAKE"
-thermostat = "middle_langevin"
 target_temperature = 300.0
-write_information_interval = 500
-write_mdout_interval = 500
-write_trajectory_interval = 1000
-write_restart_file_interval = 1000
-print_zeroth_frame = 1
+print_zeroth_frame = true
+
+[thermostat]
+mode = "middle_langevin"
+
+[write.interval]
+information = 500
+mdout = 500
+trajectory = 1000
+restart = 1000
 ```
 
 `dt = 0.001 ps`，即 1 fs；总时间为 50 ps。恒温器目标温度从该阶段开始设为 300 K，不再设置 100 K 和 200 K 中间阶段。SHAKE 用于约束含氢高频键。
@@ -317,19 +325,22 @@ coordinate_in_file = "start_coordinate.txt"
 velocity_in_file = "start_velocity.txt"
 
 constrain_mode = "SHAKE"
-thermostat = "middle_langevin"
 target_temperature = 300.0
-
-barostat = "andersen_barostat"
 target_pressure = 1.0
+print_zeroth_frame = true
+print_pressure = true
 
-write_information_interval = 500
-write_mdout_interval = 500
-write_trajectory_interval = 1000
-write_restart_file_interval = 1000
+[thermostat]
+mode = "middle_langevin"
 
-print_zeroth_frame = 1
-print_pressure = 1
+[barostat]
+mode = "andersen_barostat"
+
+[write.interval]
+information = 500
+mdout = 500
+trajectory = 1000
+restart = 1000
 ```
 
 `dt = 0.002 ps`，250000 步对应 500 ps。延长到 10 ns 时，将 `step_limit` 改为 `5000000`。
@@ -458,23 +469,19 @@ pixi run build-smoke
 ψ = 6 8 14 16
 ```
 
-`configs/alad/cv-normal.txt`：
+`configs/alad/cv-normal.toml`：
 
-```text
-print
-{
-    CV = phi_cv psi_cv
-}
-phi_cv
-{
-    CV_type = dihedral
-    atom = 4 6 8 14
-}
-psi_cv
-{
-    CV_type = dihedral
-    atom = 6 8 14 16
-}
+```toml
+[print]
+CV = ["phi_cv", "psi_cv"]
+
+[phi_cv]
+CV_type = "dihedral"
+atom = [4, 6, 8, 14]
+
+[psi_cv]
+CV_type = "dihedral"
+atom = [6, 8, 14, 16]
 ```
 
 角度范围为 `[-π, π)`，周期为 `2π`。
@@ -487,9 +494,9 @@ Normal MD 和 MetaD 使用 60 Å 周期空盒及 8 Å cutoff。当前 SPONGE 2.0
 
 | 运行 | 步数 | dt | 时间 | CV 文件 |
 |---|---:|---:|---:|---|
-| 公共平衡 | 100000 | 1 fs | 100 ps | `cv-normal.txt` |
-| Normal MD | 2000000 | 1 fs | 2 ns | `cv-normal.txt` |
-| MetaD | 2000000 | 1 fs | 2 ns | `cv-meta.txt` |
+| 公共平衡 | 100000 | 1 fs | 100 ps | `cv-normal.toml` |
+| Normal MD | 2000000 | 1 fs | 2 ns | `cv-normal.toml` |
+| MetaD | 2000000 | 1 fs | 2 ns | `cv-meta.toml` |
 
 公共 `mdin` 模板：
 
@@ -504,18 +511,24 @@ default_in_file_prefix = "ALAD"
 coordinate_in_file = "start_coordinate.txt"
 velocity_in_file = "start_velocity.txt"
 constrain_mode = "SHAKE"
-thermostat = "middle_langevin"
-thermostat_tau = 0.1
-thermostat_seed = 2026
 target_temperature = 300.0
-cv_in_file = "cv.txt"
-write_information_interval = 500
-write_mdout_interval = 500
-write_trajectory_interval = 500
-write_restart_file_interval = 100000
-print_zeroth_frame = 1
-dont_check_input = 1
-neighbor_list_refresh_interval = 20
+cv_in_file = "cv.toml"
+print_zeroth_frame = true
+dont_check_input = true
+
+[thermostat]
+mode = "middle_langevin"
+tau = 0.1
+seed = 2026
+
+[neighbor_list]
+refresh_interval = 20
+
+[write.interval]
+information = 500
+mdout = 500
+trajectory = 500
+restart = 100000
 ```
 
 公共平衡从 Xponge 坐标启动，因此不写 `coordinate_in_file` 和 `velocity_in_file`。两个生产阶段写入这两行，从公共 restart 启动。
@@ -538,36 +551,31 @@ F(φ,ψ) = -kBT ln P(φ,ψ) + C
 
 ## 3.4 标准 MetaD
 
-`configs/alad/cv-meta.txt`：
+`configs/alad/cv-meta.toml`：
 
-```text
-phi_cv
-{
-    CV_type = dihedral
-    atom = 4 6 8 14
-}
-psi_cv
-{
-    CV_type = dihedral
-    atom = 6 8 14 16
-}
-meta
-{
-    Ndim = 2
-    CV = phi_cv psi_cv
-    CV_minimal = -3.1415927 -3.1415927
-    CV_maximum = 3.1415927 3.1415927
-    CV_period = 6.2831853 6.2831853
-    CV_grid = 80 80
-    CV_sigma = 0.25 0.25
-    height = 0.25
-    potential_update_interval = 500
-    sink = 0
-}
-print
-{
-    CV = phi_cv psi_cv
-}
+```toml
+[meta]
+Ndim = 2
+CV = ["phi_cv", "psi_cv"]
+CV_minimal = [-3.1415927, -3.1415927]
+CV_maximum = [3.1415927, 3.1415927]
+CV_period = [6.2831853, 6.2831853]
+CV_grid = [80, 80]
+CV_sigma = [0.25, 0.25]
+height = 0.25
+potential_update_interval = 500
+sink = 0
+
+[print]
+CV = ["phi_cv", "psi_cv"]
+
+[phi_cv]
+CV_type = "dihedral"
+atom = [4, 6, 8, 14]
+
+[psi_cv]
+CV_type = "dihedral"
+atom = [6, 8, 14, 16]
 ```
 
 主要参数：
@@ -665,16 +673,22 @@ dt = 0.001
 cutoff = 999.0
 default_in_file_prefix = "ALAD"
 constrain_mode = "SHAKE"
-thermostat = "middle_langevin"
 target_temperature = 300.0
-thermostat_seed = WINDOW_SEED
-write_information_interval = 500
-write_mdout_interval = 500
-write_trajectory_interval = 500
-write_restart_file_interval = 500000
-print_zeroth_frame = 1
-dont_check_input = 1
-neighbor_list_refresh_interval = 999999999
+print_zeroth_frame = true
+dont_check_input = true
+
+[thermostat]
+mode = "middle_langevin"
+seed = WINDOW_SEED
+
+[neighbor_list]
+refresh_interval = 999999999
+
+[write.interval]
+information = 500
+mdout = 500
+trajectory = 500
+restart = 500000
 ```
 
 窗口种子为 `2026 + 窗口编号`。非周期真空计算使用 999 Å sentinel box。

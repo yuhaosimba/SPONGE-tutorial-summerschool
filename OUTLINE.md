@@ -14,7 +14,7 @@
 ## 模块 1：从零安装 SPONGE 环境
 
 1. 检查操作系统、内存和磁盘。
-2. 在 Linux、macOS 或 Windows CMD 中安装 Pixi；三种系统均可使用 SPONGE 国内镜像提供的安装脚本。
+2. 在 Linux、macOS 或 Windows PowerShell 中安装 Pixi；三种系统均可使用 SPONGE 国内镜像提供的安装脚本。
 3. 从官方仓库获取 SPONGE 源码，按硬件选择 CUDA、HIP 或 CPU 构建环境。
 4. 用 SPONGE 仓库的 Pixi 环境完成配置、编译和可执行文件检查。
 5. 在教程仓库安装 Xponge、JupyterLab、NumPy、SciPy、pandas、Matplotlib、seaborn 和 MDAnalysis。

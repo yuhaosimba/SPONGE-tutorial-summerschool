@@ -125,13 +125,13 @@ def main() -> int:
             binary,
             "alad-normal",
             GENERATED / "alad",
-            [CONFIGS / "alad" / "normal-md.spg.toml", CONFIGS / "alad" / "cv-normal.txt"],
+            [CONFIGS / "alad" / "normal-md.spg.toml", CONFIGS / "alad" / "cv-normal.toml"],
         ),
         run_case(
             binary,
             "alad-umbrella",
             GENERATED / "alad",
-            [CONFIGS / "alad" / "umbrella.spg.toml", CONFIGS / "alad" / "cv-umbrella.txt"],
+            [CONFIGS / "alad" / "umbrella.spg.toml", CONFIGS / "alad" / "cv-umbrella.toml"],
         ),
     ]
     if not args.skip_meta:
@@ -142,7 +142,7 @@ def main() -> int:
                 GENERATED / "alad",
                 [
                     CONFIGS / "alad" / "meta.spg.toml",
-                    CONFIGS / "alad" / "cv-meta.txt",
+                    CONFIGS / "alad" / "cv-meta.toml",
                 ],
             )
         )

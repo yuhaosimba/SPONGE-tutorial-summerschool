@@ -7,17 +7,22 @@ default_in_file_prefix = "ALA12"
 coordinate_in_file = "start_coordinate.txt"
 velocity_in_file = "start_velocity.txt"
 constrain_mode = "SHAKE"
-thermostat = "middle_langevin"
-thermostat_tau = 0.1
 target_temperature = 300.0
-barostat = "andersen_barostat"
-barostat_tau = 1.0
-barostat_update_interval = 10
 target_pressure = 1.0
-write_information_interval = 1000
-write_mdout_interval = 1000
-write_trajectory_interval = 1000
-write_restart_file_interval = 500000
-print_zeroth_frame = 1
-print_pressure = 1
+print_zeroth_frame = true
+print_pressure = true
 
+[thermostat]
+mode = "middle_langevin"
+tau = 0.1
+
+[barostat]
+mode = "andersen_barostat"
+tau = 1.0
+update_interval = 10
+
+[write.interval]
+information = 1000
+mdout = 1000
+trajectory = 1000
+restart = 500000

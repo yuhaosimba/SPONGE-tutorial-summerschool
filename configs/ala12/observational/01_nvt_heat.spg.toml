@@ -6,13 +6,16 @@ cutoff = 8.0
 default_in_file_prefix = "ALA12"
 coordinate_in_file = "start_coordinate.txt"
 constrain_mode = "SHAKE"
-thermostat = "middle_langevin"
-thermostat_tau = 0.1
-thermostat_seed = 2026
 target_temperature = 300.0
-write_information_interval = 200
-write_mdout_interval = 200
-write_trajectory_interval = 200
-write_restart_file_interval = 20000
-print_zeroth_frame = 1
+print_zeroth_frame = true
 
+[thermostat]
+mode = "middle_langevin"
+tau = 0.1
+seed = 2026
+
+[write.interval]
+information = 200
+mdout = 200
+trajectory = 200
+restart = 20000

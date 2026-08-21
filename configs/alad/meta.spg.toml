@@ -6,15 +6,21 @@ dt = 0.001
 cutoff = 8.0
 default_in_file_prefix = "ALAD"
 constrain_mode = "SHAKE"
-thermostat = "middle_langevin"
-thermostat_tau = 0.1
 target_temperature = 300.0
-thermostat_seed = 2026
-cv_in_file = "cv-meta.txt"
-write_information_interval = 100
-write_mdout_interval = 100
-write_trajectory_interval = 100
-write_restart_file_interval = 1000
-print_zeroth_frame = 1
-dont_check_input = 1
-neighbor_list_refresh_interval = 20
+cv_in_file = "cv-meta.toml"
+print_zeroth_frame = true
+dont_check_input = true
+
+[thermostat]
+mode = "middle_langevin"
+tau = 0.1
+seed = 2026
+
+[neighbor_list]
+refresh_interval = 20
+
+[write.interval]
+information = 100
+mdout = 100
+trajectory = 100
+restart = 1000

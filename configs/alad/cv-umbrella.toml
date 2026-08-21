@@ -1,0 +1,16 @@
+[print]
+CV = ["phi_cv", "psi_cv"]
+
+[restrain]
+CV = ["psi_cv"]
+weight = [200.0]
+reference = [0.0]
+period = [6.283185307179586]
+
+[phi_cv]
+CV_type = "dihedral"
+atom = [4, 6, 8, 14]
+
+[psi_cv]
+CV_type = "dihedral"
+atom = [6, 8, 14, 16]

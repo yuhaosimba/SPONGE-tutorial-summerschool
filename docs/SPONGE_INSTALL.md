@@ -75,29 +75,29 @@ pixi run -e "$SPONGE_ENV" compile 4
 pixi run -e "$SPONGE_ENV" SPONGE --help
 ```
 
-## 5. Windows 构建
+## 5. Windows PowerShell 构建
 
-使用原生 CMD，不使用 WSL。进入 SPONGE 仓库后选择环境：
+使用 PowerShell，不使用 WSL。进入 SPONGE 仓库后选择环境：
 
-```bat
+```powershell
 cd SPONGE
-set SPONGE_ENV=dev-cuda13
-pixi install -e %SPONGE_ENV%
-pixi run -e %SPONGE_ENV% install-msvc
-pixi run -e %SPONGE_ENV% configure
-pixi run -e %SPONGE_ENV% compile 4
-pixi run -e %SPONGE_ENV% SPONGE --help
+$env:SPONGE_ENV = "dev-cuda13"
+pixi install -e $env:SPONGE_ENV
+pixi run -e $env:SPONGE_ENV install-msvc
+pixi run -e $env:SPONGE_ENV configure
+pixi run -e $env:SPONGE_ENV compile 4
+pixi run -e $env:SPONGE_ENV SPONGE --help
 ```
 
-CUDA 12 使用 `set SPONGE_ENV=dev-cuda12`。没有可用 NVIDIA GPU 时使用：
+CUDA 12 使用 `$env:SPONGE_ENV = "dev-cuda12"`。没有可用 NVIDIA GPU 时使用：
 
-```bat
-set SPONGE_ENV=dev-cpu
-pixi install -e %SPONGE_ENV%
-pixi run -e %SPONGE_ENV% install-msvc
-pixi run -e %SPONGE_ENV% configure
-pixi run -e %SPONGE_ENV% compile 4
-pixi run -e %SPONGE_ENV% SPONGE --help
+```powershell
+$env:SPONGE_ENV = "dev-cpu"
+pixi install -e $env:SPONGE_ENV
+pixi run -e $env:SPONGE_ENV install-msvc
+pixi run -e $env:SPONGE_ENV configure
+pixi run -e $env:SPONGE_ENV compile 4
+pixi run -e $env:SPONGE_ENV SPONGE --help
 ```
 
 ## 6. 连接教程仓库
@@ -112,12 +112,14 @@ pixi install
 pixi run check-env
 ```
 
-Windows CMD：
+Windows PowerShell：
 
-```bat
+```powershell
 cd ..\SPONGE-hands-on-tutorial
-set "SPONGE_BIN=..\SPONGE\.pixi\envs\%SPONGE_ENV%\bin\SPONGE.exe"
-if not exist "%SPONGE_BIN%" echo SPONGE executable not found
+$env:SPONGE_BIN = "..\SPONGE\.pixi\envs\$env:SPONGE_ENV\bin\SPONGE.exe"
+if (-not (Test-Path $env:SPONGE_BIN)) {
+    throw "SPONGE executable not found: $env:SPONGE_BIN"
+}
 pixi install
 pixi run check-env
 ```
@@ -130,7 +132,7 @@ pixi run check-env
 |---|---|
 | `SPONGE not found` | 检查 `SPONGE_BIN`，并确认所选环境已经完成 `compile` |
 | CUDA 配置失败 | 检查驱动版本和所选 `dev-cuda12`/`dev-cuda13` 环境 |
-| Windows 找不到编译器 | 执行对应环境的 `install-msvc` 后重新打开 CMD |
+| Windows 找不到编译器 | 执行对应环境的 `install-msvc` 后重新打开 PowerShell |
 | HIP 配置失败 | 先安装 HIP/ROCm，并确认 `hipcc` 和 `hipconfig` 位于 `PATH` |
 | 依赖或环境混乱 | 在 SPONGE 仓库执行 `pixi install -e <环境名> --clean-envs` |
 

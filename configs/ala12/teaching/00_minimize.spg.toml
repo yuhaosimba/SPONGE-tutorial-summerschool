@@ -3,8 +3,9 @@ mode = "minimization"
 step_limit = 5000
 cutoff = 8.0
 default_in_file_prefix = "ALA12"
-write_information_interval = 100
-write_mdout_interval = 100
-write_restart_file_interval = 5000
-print_zeroth_frame = 1
+print_zeroth_frame = true
 
+[write.interval]
+information = 100
+mdout = 100
+restart = 5000

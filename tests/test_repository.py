@@ -23,9 +23,9 @@ def test_required_tutorial_files_exist():
         "results/figures/ala12_extended_thermodynamics.png",
         "results/figures/alad_extended_sampling_comparison.png",
         "results/figures/alad_metad_potential_surface.png",
-        "configs/alad/cv-normal.txt",
-        "configs/alad/cv-umbrella.txt",
-        "configs/alad/cv-meta.txt",
+        "configs/alad/cv-normal.toml",
+        "configs/alad/cv-umbrella.toml",
+        "configs/alad/cv-meta.toml",
     ]
     missing = [name for name in required if not (ROOT / name).is_file()]
     assert not missing, f"missing tutorial files: {missing}"
@@ -102,16 +102,37 @@ def test_extended_ala12_matches_lecture_protocol():
     nvt = tomllib.loads((config_dir / "01_nvt_heat.spg.toml").read_text())
     npt = tomllib.loads((config_dir / "02_npt.spg.toml").read_text())
 
-    assert minimize["write_restart_file_interval"] == 1000
+    assert minimize["write"]["interval"]["restart"] == 1000
     assert nvt["target_temperature"] == 300.0
     assert npt["step_limit"] == 250000
     for dynamics in (nvt, npt):
-        assert dynamics["write_information_interval"] == 500
-        assert dynamics["write_mdout_interval"] == 500
-        assert dynamics["write_trajectory_interval"] == 1000
-        assert dynamics["write_restart_file_interval"] == 1000
+        intervals = dynamics["write"]["interval"]
+        assert intervals["information"] == 500
+        assert intervals["mdout"] == 500
+        assert intervals["trajectory"] == 1000
+        assert intervals["restart"] == 1000
         assert "cutoff" not in dynamics
-        assert "thermostat_tau" not in dynamics
-        assert "thermostat_seed" not in dynamics
-    assert "barostat_tau" not in npt
-    assert "barostat_update_interval" not in npt
+        assert dynamics["thermostat"]["mode"] == "middle_langevin"
+    assert npt["barostat"]["mode"] == "andersen_barostat"
+
+
+def test_alad_cv_files_use_current_toml_layout():
+    config_dir = ROOT / "configs" / "alad"
+    normal = tomllib.loads((config_dir / "cv-normal.toml").read_text())
+    umbrella = tomllib.loads((config_dir / "cv-umbrella.toml").read_text())
+    meta = tomllib.loads((config_dir / "cv-meta.toml").read_text())
+
+    for document in (normal, umbrella, meta):
+        assert document["print"]["CV"] == ["phi_cv", "psi_cv"]
+        assert document["phi_cv"] == {
+            "CV_type": "dihedral",
+            "atom": [4, 6, 8, 14],
+        }
+        assert document["psi_cv"] == {
+            "CV_type": "dihedral",
+            "atom": [6, 8, 14, 16],
+        }
+    assert umbrella["restrain"]["CV"] == ["psi_cv"]
+    assert meta["meta"]["CV_grid"] == [80, 80]
+    assert meta["meta"]["CV_period"] == [6.2831853, 6.2831853]
+    assert meta["meta"]["sink"] == 0

@@ -3,9 +3,10 @@ mode = "minimization"
 step_limit = 2
 cutoff = 8.0
 default_in_file_prefix = "ALA12"
-write_information_interval = 1
-write_mdout_interval = 1
-write_restart_file_interval = 2
-print_zeroth_frame = 1
-dont_check_input = 1
+print_zeroth_frame = true
+dont_check_input = true
 
+[write.interval]
+information = 1
+mdout = 1
+restart = 2

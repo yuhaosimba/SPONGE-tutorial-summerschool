@@ -22,20 +22,16 @@ PSI_ATOMS = (6, 8, 14, 16)
 
 
 def render_cv(reference: float, weight: float) -> str:
-    return f"""print
-{{
-    CV = phi_cv psi_cv
-}}
-phi_cv
-{{
-    CV_type = dihedral
-    atom = 4 6 8 14
-}}
-psi_cv
-{{
-    CV_type = dihedral
-    atom = 6 8 14 16
-}}
+    return """[print]
+CV = ["phi_cv", "psi_cv"]
+
+[phi_cv]
+CV_type = "dihedral"
+atom = [4, 6, 8, 14]
+
+[psi_cv]
+CV_type = "dihedral"
+atom = [6, 8, 14, 16]
 """
 
 
@@ -57,17 +53,24 @@ step_limit = {step_limit}
 dt = 0.001
 cutoff = 999.0
 default_in_file_prefix = "ALAD"
+cv_in_file = "cv.toml"
 constrain_mode = "SHAKE"
-thermostat = "middle_langevin"
 target_temperature = 300.0
-thermostat_seed = {seed}
-write_information_interval = {interval}
-write_mdout_interval = {interval}
-write_trajectory_interval = {interval}
-write_restart_file_interval = {step_limit}
-print_zeroth_frame = 1
-dont_check_input = 1
-neighbor_list_refresh_interval = 999999999
+print_zeroth_frame = true
+dont_check_input = true
+
+[thermostat]
+mode = "middle_langevin"
+seed = {seed}
+
+[neighbor_list]
+refresh_interval = 999999999
+
+[write.interval]
+information = {interval}
+mdout = {interval}
+trajectory = {interval}
+restart = {step_limit}
 """
 
 
@@ -104,7 +107,7 @@ def main() -> int:
         for source in TOPOLOGY.glob("ALAD*"):
             shutil.copy2(source, case_dir / source.name)
         add_periodic_torsion_bias(case_dir, float(center), weight)
-        (case_dir / "cv.txt").write_text(render_cv(float(center), weight))
+        (case_dir / "cv.toml").write_text(render_cv(float(center), weight))
         (case_dir / "mdin.spg.toml").write_text(
             render_mdin(step_limit, interval, 2026 + index)
         )

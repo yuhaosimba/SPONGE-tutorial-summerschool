@@ -46,7 +46,7 @@ def run_case(
     case_dir = run_root / name
     copy_topology(case_dir)
     (case_dir / "mdin.spg.toml").write_text(mdin_text)
-    (case_dir / "cv.txt").write_text(cv_text)
+    (case_dir / "cv.toml").write_text(cv_text)
     if start_from is not None:
         shutil.copy2(start_from / "restart_coordinate.txt", case_dir / "start_coordinate.txt")
         shutil.copy2(start_from / "restart_velocity.txt", case_dir / "start_velocity.txt")
@@ -90,18 +90,24 @@ dt = 0.001
 cutoff = 8.0
 default_in_file_prefix = "ALAD"
 {restart_inputs}constrain_mode = "SHAKE"
-thermostat = "middle_langevin"
-thermostat_tau = 0.1
-thermostat_seed = 2026
 target_temperature = 300.0
-cv_in_file = "cv.txt"
-write_information_interval = {interval}
-write_mdout_interval = {interval}
-write_trajectory_interval = {interval}
-write_restart_file_interval = {min(100_000, steps)}
-print_zeroth_frame = 1
-dont_check_input = 1
-neighbor_list_refresh_interval = 20
+cv_in_file = "cv.toml"
+print_zeroth_frame = true
+dont_check_input = true
+
+[thermostat]
+mode = "middle_langevin"
+tau = 0.1
+seed = 2026
+
+[neighbor_list]
+refresh_interval = 20
+
+[write.interval]
+information = {interval}
+mdout = {interval}
+trajectory = {interval}
+restart = {min(100_000, steps)}
 '''
 
 
@@ -121,8 +127,8 @@ def main() -> int:
         shutil.rmtree(run_root)
     run_root.mkdir(parents=True)
 
-    normal_cv = (ROOT / "configs/alad/cv-normal.txt").read_text()
-    meta_cv = (ROOT / "configs/alad/cv-meta.txt").read_text()
+    normal_cv = (ROOT / "configs/alad/cv-normal.toml").read_text()
+    meta_cv = (ROOT / "configs/alad/cv-meta.toml").read_text()
     equil_result = run_case(
         sponge, run_root, "equilibration",
         mdin("shared equilibration", settings["equil_steps"], settings["interval"], False),

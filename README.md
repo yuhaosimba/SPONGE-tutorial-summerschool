@@ -47,29 +47,29 @@ pixi run validate-all
 
 ### Windows
 
-在 CMD 中使用同一国内镜像安装 Pixi：
+在 PowerShell 中使用同一国内镜像安装 Pixi：
 
-```bat
-powershell -ExecutionPolicy ByPass -c "irm https://conda.spongemm.cn/pixi/install.ps1 | iex"
+```powershell
+irm https://conda.spongemm.cn/pixi/install.ps1 | iex
 ```
 
-关闭并重新打开 CMD，获取源码并编译：
+关闭并重新打开 PowerShell，获取源码并编译：
 
-```bat
+```powershell
 git clone https://github.com/SPONGEMM/SPONGE.git
 cd SPONGE
-set SPONGE_ENV=dev-cuda13
-pixi install -e %SPONGE_ENV%
-pixi run -e %SPONGE_ENV% install-msvc
-pixi run -e %SPONGE_ENV% configure
-pixi run -e %SPONGE_ENV% compile 4
+$env:SPONGE_ENV = "dev-cuda13"
+pixi install -e $env:SPONGE_ENV
+pixi run -e $env:SPONGE_ENV install-msvc
+pixi run -e $env:SPONGE_ENV configure
+pixi run -e $env:SPONGE_ENV compile 4
 ```
 
 Windows 使用原生 `win-64` 环境，不使用 WSL。CPU 构建将环境名改为 `dev-cpu`。编译后：
 
-```bat
+```powershell
 cd ..\SPONGE-hands-on-tutorial
-set "SPONGE_BIN=..\SPONGE\.pixi\envs\%SPONGE_ENV%\bin\SPONGE.exe"
+$env:SPONGE_BIN = "..\SPONGE\.pixi\envs\$env:SPONGE_ENV\bin\SPONGE.exe"
 pixi install
 pixi run validate-all
 ```
