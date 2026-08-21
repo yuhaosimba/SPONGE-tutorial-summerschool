@@ -117,4 +117,10 @@ pixi run umbrella-extended
 pixi run plot-extended
 ```
 
-当前仓库保存的历史 Ala12 延长结果来自早期 5 Å smoke 拓扑和旧的分段升温协议；不能把旧曲线当作当前体系的结果。修正后的 `ala12-extended` 会重新构建 10 Å teaching 水盒，使用一次 NVT 直接升至 300 K，再运行一个 250000 步、500 ps 的 NPT 阶段。ALAD 协议为 2 ns normal MD、2 ns 标准二维 MetaD，以及 24 × 500 ps 周期 Umbrella。结果图位于 `results/figures/`，可交互讲解见 `notebooks/05_observational_results.ipynb`。仍需用独立种子和时间分块验证科学收敛。
+仓库中的 Ala12 参考图使用 10 Å teaching 水盒、50 ps NVT 和 250000 步（500 ps）NPT。ALAD 参考图使用 2 ns normal MD、2 ns 标准二维 MetaD，以及 24 × 500 ps 周期 Umbrella。
+
+![Ala12 NVT 和 NPT 热力学曲线](results/figures/ala12_extended_thermodynamics.png)
+
+![丙氨酸二肽采样、MetaD 二维面和 WHAM PMF](results/figures/alad_extended_sampling_comparison.png)
+
+图片由 `pixi run plot-extended` 生成。MetaD 的 `-Vbias` 是未重加权的诊断面；这些轨迹仍需通过延长模拟、时间分块和独立种子检验收敛。可交互讲解见 `notebooks/05_observational_results.ipynb`。

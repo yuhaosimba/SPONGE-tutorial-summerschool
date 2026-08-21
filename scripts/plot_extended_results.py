@@ -9,7 +9,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from analysis import read_mdout
+from analysis import VACUUM_BOX, dihedral_series, load_sponge_universe, read_mdout
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -103,44 +103,67 @@ def plot_alad() -> dict:
     umbrella = ROOT / "runs/umbrella-extended"
     umbrella_report = json.loads((umbrella / "report.json").read_text())
     wham = np.loadtxt(umbrella / "wham.dat")
+    umbrella_angles = []
+    for index in range(umbrella_report["window_count"]):
+        window = umbrella / f"window-{index:02d}"
+        universe = load_sponge_universe(
+            window / "ALAD_mass.txt", window / "mdcrd.dat", VACUUM_BOX
+        )
+        phi = dihedral_series(universe, (4, 6, 8, 14))
+        psi = dihedral_series(universe, (6, 8, 14, 16))
+        burn_in = int(0.2 * len(phi))
+        umbrella_angles.append(np.column_stack([phi[burn_in:], psi[burn_in:]]))
 
     fig, axes = plt.subplots(2, 3, figsize=(15, 8), constrained_layout=True)
     axes[0, 0].scatter(np.degrees(normal[:, 0]), np.degrees(normal[:, 1]), s=3, alpha=0.25)
     axes[0, 0].set(title="Normal MD (2 ns)", xlabel="phi (deg)", ylabel="psi (deg)", xlim=(-180, 180), ylim=(-180, 180))
     axes[0, 1].scatter(
         np.degrees(meta_angles[:, 0]), np.degrees(meta_angles[:, 1]), s=3,
-        alpha=0.3, c=np.arange(len(meta_angles)), cmap="viridis",
+        alpha=0.28, color="#e07a1f",
     )
     axes[0, 1].set(title="Standard MetaD (2 ns)", xlabel="phi (deg)", ylabel="psi (deg)", xlim=(-180, 180), ylim=(-180, 180))
+
+    umbrella_color = plt.cm.ScalarMappable(
+        norm=plt.Normalize(-180.0, 180.0), cmap="twilight"
+    )
+    for index, angles in enumerate(umbrella_angles):
+        center_degree = np.degrees(umbrella_report["windows"][index]["center"])
+        axes[0, 2].scatter(
+            np.degrees(angles[:, 0]), np.degrees(angles[:, 1]), s=2,
+            alpha=0.18, color=umbrella_color.to_rgba(center_degree),
+        )
+    axes[0, 2].set(
+        title="Umbrella sampling (24 x 500 ps)", xlabel="phi (deg)", ylabel="psi (deg)",
+        xlim=(-180, 180), ylim=(-180, 180),
+    )
+    fig.colorbar(
+        umbrella_color, ax=axes[0, 2], label="umbrella center psi0 (deg)",
+        ticks=(-180, -90, 0, 90, 180),
+    )
 
     phi_unique = np.unique(meta_grid[:, 0])
     psi_unique = np.unique(meta_grid[:, 1])
     bias = meta_grid[:, 2].reshape(phi_unique.size, psi_unique.size)
     diagnostic_surface = -bias
     diagnostic_surface -= np.nanmin(diagnostic_surface)
-    image = axes[0, 2].imshow(
+    image = axes[1, 0].imshow(
         diagnostic_surface.T, origin="lower", extent=(-180, 180, -180, 180),
         aspect="auto", cmap="magma", vmin=0,
     )
-    axes[0, 2].set(title="MetaD -Vbias diagnostic", xlabel="phi (deg)", ylabel="psi (deg)")
-    fig.colorbar(image, ax=axes[0, 2], label="relative diagnostic (kcal/mol)")
+    axes[1, 0].set(title="MetaD -Vbias Ramachandran surface", xlabel="phi (deg)", ylabel="psi (deg)")
+    fig.colorbar(image, ax=axes[1, 0], label="relative diagnostic (kcal/mol)")
 
-    fractions, normal_cov = cumulative_coverage(normal)
+    _, normal_cov = cumulative_coverage(normal)
     _, meta_cov = cumulative_coverage(meta_angles)
-    axes[1, 0].plot(2.0 * fractions, normal_cov, marker="o", label="normal MD")
-    axes[1, 0].plot(2.0 * fractions, meta_cov, marker="o", label="MetaD")
-    axes[1, 0].set(title="36x36 phi/psi coverage growth", xlabel="time (ns)", ylabel="occupied-bin fraction")
-    axes[1, 0].legend()
 
     bins = np.linspace(-np.pi, np.pi, 73)
-    for index in range(umbrella_report["window_count"]):
-        values = np.loadtxt(umbrella / f"window-{index:02d}/psi-from-trajectory.txt", ndmin=1)
-        values = values[int(0.2 * len(values)):]
+    for angles in umbrella_angles:
+        values = angles[:, 1]
         axes[1, 1].hist(values, bins=bins, density=True, histtype="step", lw=0.7, alpha=0.75)
     axes[1, 1].set(title="24 umbrella windows (500 ps each)", xlabel="psi (rad)", ylabel="density")
     axes[1, 2].plot(wham[:, 0], wham[:, 1], lw=1.5)
     axes[1, 2].set(title="Xponge WHAM PMF", xlabel="psi (rad)", ylabel="relative F (kcal/mol)")
-    fig.suptitle("Alanine dipeptide: matched normal MD, standard MetaD, and Umbrella")
+    fig.suptitle("Alanine dipeptide reference analysis: sampling, MetaD surface, and WHAM")
     path = FIGURES / "alad_extended_sampling_comparison.png"
     fig.savefig(path, dpi=220)
     plt.close(fig)

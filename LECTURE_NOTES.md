@@ -389,9 +389,13 @@ pixi run plot-extended
 results/figures/ala12_extended_thermodynamics.png
 ```
 
-检查温度、势能、密度和压力。压力使用时间平均，不使用单帧值。密度或势能仍有持续漂移时，延长 NPT 平衡。
+参考结果：
 
-仓库内原有 Ala12 曲线来自 5 Å 水层。重建 10 Å 体系后需要重新运行和绘图，两套体系的能量绝对值不混用。
+![Ala12 NVT 和 NPT 热力学曲线](results/figures/ala12_extended_thermodynamics.png)
+
+该图来自 10 Å TIP3P 水层体系：50 ps NVT 和 500 ps NPT。图中给出温度、势能、密度和压力；当前轨迹用于课堂分析，不作为折叠平衡结论。
+
+检查温度、势能、密度和压力。压力使用时间平均，不使用单帧值。密度或势能仍有持续漂移时，延长 NPT 平衡。
 
 ## 2.10 热力学分析脚本
 
@@ -703,6 +707,18 @@ pixi run plot-extended
 results/figures/alad_extended_sampling_comparison.png
 results/extended-summary.json
 ```
+
+参考结果：
+
+![丙氨酸二肽三种方法的采样、MetaD 二维面和 WHAM PMF](results/figures/alad_extended_sampling_comparison.png)
+
+上排依次为 Normal MD、MetaD 和 Umbrella 的 φ/ψ 采样点。下排为 MetaD 的 `-Vbias` Ramachandran 诊断面、Umbrella 窗口 ψ 分布和 Xponge WHAM 得到的一维 ψ PMF。Umbrella 点的颜色表示窗口中心 ψ0。
+
+MetaD 累积偏置及其二维诊断面可单独查看：
+
+![丙氨酸二肽 MetaD 累积偏置和二维诊断面](results/figures/alad_metad_potential_surface.png)
+
+以上结果来自 2 ns Normal MD、2 ns 标准 MetaD 和 24 × 500 ps Umbrella。`-Vbias` 尚未重加权，只作为当前采样长度下的诊断面；WHAM 曲线也需要通过延长窗口、分块和独立重复检查收敛。
 
 三种数据的处理方式：
 
