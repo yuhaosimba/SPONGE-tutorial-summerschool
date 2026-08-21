@@ -6,12 +6,14 @@ cutoff = 8.0
 default_in_file_prefix = "ALA12"
 coordinate_in_file = "start_coordinate.txt"
 velocity_in_file = "start_velocity.txt"
-constrain_mode = "SHAKE"
 target_temperature = 300.0
 target_pressure = 1.0
 print_zeroth_frame = true
 print_pressure = true
 dont_check_input = true
+
+[constrain]
+mode = "SHAKE"
 
 [thermostat]
 mode = "middle_langevin"

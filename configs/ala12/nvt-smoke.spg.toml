@@ -4,10 +4,12 @@ step_limit = 2
 dt = 0.001
 cutoff = 8.0
 default_in_file_prefix = "ALA12"
-constrain_mode = "SHAKE"
 target_temperature = 300.0
 print_zeroth_frame = true
 dont_check_input = true
+
+[constrain]
+mode = "SHAKE"
 
 [thermostat]
 mode = "middle_langevin"

@@ -50,7 +50,7 @@ pixi run validate-all
 在 PowerShell 中使用同一国内镜像安装 Pixi：
 
 ```powershell
-irm https://conda.spongemm.cn/pixi/install.ps1 | iex
+powershell -ExecutionPolicy Bypass -Command "irm -UseBasicParsing https://conda.spongemm.cn/pixi/install.ps1 | iex"
 ```
 
 关闭并重新打开 PowerShell，获取源码并编译：

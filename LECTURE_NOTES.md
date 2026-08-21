@@ -38,7 +38,7 @@ Windows 使用 PowerShell，不使用 WSL：
 在 PowerShell 中使用同一国内镜像安装 Pixi：
 
 ```powershell
-irm https://conda.spongemm.cn/pixi/install.ps1 | iex
+powershell -ExecutionPolicy Bypass -Command "irm -UseBasicParsing https://conda.spongemm.cn/pixi/install.ps1 | iex"
 ```
 
 关闭并重新打开 PowerShell，检查版本：
@@ -294,9 +294,11 @@ default_in_file_prefix = "ALA12"
 coordinate_in_file = "start_coordinate.txt"
 velocity_in_file = "start_velocity.txt"
 
-constrain_mode = "SHAKE"
 target_temperature = 300.0
 print_zeroth_frame = true
+
+[constrain]
+mode = "SHAKE"
 
 [thermostat]
 mode = "middle_langevin"
@@ -324,11 +326,13 @@ default_in_file_prefix = "ALA12"
 coordinate_in_file = "start_coordinate.txt"
 velocity_in_file = "start_velocity.txt"
 
-constrain_mode = "SHAKE"
 target_temperature = 300.0
 target_pressure = 1.0
 print_zeroth_frame = true
 print_pressure = true
+
+[constrain]
+mode = "SHAKE"
 
 [thermostat]
 mode = "middle_langevin"
@@ -510,11 +514,13 @@ cutoff = 8.0
 default_in_file_prefix = "ALAD"
 coordinate_in_file = "start_coordinate.txt"
 velocity_in_file = "start_velocity.txt"
-constrain_mode = "SHAKE"
 target_temperature = 300.0
 cv_in_file = "cv.toml"
 print_zeroth_frame = true
 dont_check_input = true
+
+[constrain]
+mode = "SHAKE"
 
 [thermostat]
 mode = "middle_langevin"
@@ -672,10 +678,12 @@ step_limit = 500000
 dt = 0.001
 cutoff = 999.0
 default_in_file_prefix = "ALAD"
-constrain_mode = "SHAKE"
 target_temperature = 300.0
 print_zeroth_frame = true
 dont_check_input = true
+
+[constrain]
+mode = "SHAKE"
 
 [thermostat]
 mode = "middle_langevin"

@@ -91,6 +91,19 @@ def test_all_committed_toml_files_parse():
             tomllib.loads(path.read_text(encoding="utf-8"))
 
 
+def test_mdin_constraints_use_grouped_toml_layout():
+    mdin_paths = sorted((ROOT / "configs").rglob("*.spg.toml"))
+    constrained = []
+    for path in mdin_paths:
+        text = path.read_text(encoding="utf-8")
+        assert "constrain_mode" not in text
+        document = tomllib.loads(text)
+        if "constrain" in document:
+            constrained.append(path)
+            assert document["constrain"] == {"mode": "SHAKE"}
+    assert constrained
+
+
 def test_extended_ala12_matches_lecture_protocol():
     config_dir = ROOT / "configs" / "ala12" / "extended"
     assert {path.name for path in config_dir.glob("*.spg.toml")} == {

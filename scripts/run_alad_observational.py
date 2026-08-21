@@ -89,11 +89,13 @@ step_limit = {steps}
 dt = 0.001
 cutoff = 8.0
 default_in_file_prefix = "ALAD"
-{restart_inputs}constrain_mode = "SHAKE"
-target_temperature = 300.0
+{restart_inputs}target_temperature = 300.0
 cv_in_file = "cv.toml"
 print_zeroth_frame = true
 dont_check_input = true
+
+[constrain]
+mode = "SHAKE"
 
 [thermostat]
 mode = "middle_langevin"

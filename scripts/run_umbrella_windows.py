@@ -54,10 +54,12 @@ dt = 0.001
 cutoff = 999.0
 default_in_file_prefix = "ALAD"
 cv_in_file = "cv.toml"
-constrain_mode = "SHAKE"
 target_temperature = 300.0
 print_zeroth_frame = true
 dont_check_input = true
+
+[constrain]
+mode = "SHAKE"
 
 [thermostat]
 mode = "middle_langevin"
