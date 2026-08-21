@@ -83,6 +83,8 @@
 
 ## 模块 7：统一比较
 
+- 展示 `mdout.txt`、`mdcrd.dat` 和 MetaD 网格的 Python 解析代码。
+- 展示 `Xponge.analysis.wham.WHAM` 的实际调用。
 - 统一体系、力场、温度、CV 和分箱协议。
 - 比较采样覆盖、盆地位置、相对自由能和不确定性。
 - 对比 normal MD 的时间收敛、MetaD 的 bias/覆盖稳定性和 Umbrella 的窗口重叠。

@@ -36,62 +36,48 @@ def slope_per_ns(time_ps: np.ndarray, values: np.ndarray) -> float:
 
 def plot_ala12() -> dict:
     run = ROOT / "runs/ala12-extended"
-    heat_stages = [
-        ("01_nvt_100K", 100.0), ("02_nvt_200K", 200.0), ("03_nvt_300K", 300.0)
-    ]
-    npt = read_mdout(run / "04_npt_equilibrate/mdout.txt")
-    production = read_mdout(run / "05_production/mdout.txt")
+    heat = read_mdout(run / "01_nvt_heat/mdout.txt")
+    npt = read_mdout(run / "02_npt/mdout.txt")
     npt_t = first_column(npt, "time")
-    prod_t = first_column(production, "time")
 
     fig, axes = plt.subplots(2, 2, figsize=(12, 8), constrained_layout=True)
-    colors = ("#4c78a8", "#f58518", "#54a24b")
-    for (stage, target), color in zip(heat_stages, colors):
-        data = read_mdout(run / stage / "mdout.txt")
-        time = first_column(data, "time")
-        axes[0, 0].plot(time, first_column(data, "temperature"), color=color, lw=1, label=f"target {target:.0f} K")
-        axes[0, 0].axhline(target, color=color, ls="--", lw=0.7)
-    axes[0, 0].set(title="Staged NVT heating", xlabel="time (ps)", ylabel="temperature (K)")
+    heat_t = first_column(heat, "time")
+    axes[0, 0].plot(heat_t, first_column(heat, "temperature"), color="#4c78a8", lw=1, label="target 300 K")
+    axes[0, 0].axhline(300.0, color="k", ls="--", lw=0.7)
+    axes[0, 0].set(title="NVT heating to 300 K", xlabel="time (ps)", ylabel="temperature (K)")
     axes[0, 0].legend(fontsize=8)
 
-    axes[0, 1].plot(npt_t, first_column(npt, "potential"), lw=0.8, label="200 ps equilibration")
-    axes[0, 1].plot(prod_t, first_column(production, "potential"), lw=0.8, label="500 ps production")
-    axes[0, 1].axvline(prod_t[0], color="k", ls="--", lw=0.8)
+    axes[0, 1].plot(npt_t, first_column(npt, "potential"), lw=0.8)
     axes[0, 1].set(title="NPT potential energy", xlabel="time (ps)", ylabel="potential (kcal/mol)")
-    axes[0, 1].legend(fontsize=8)
 
     npt_density = first_column(npt, "density")
-    prod_density = first_column(production, "density")
-    axes[1, 0].plot(npt_t, npt_density, lw=0.9, label="equilibration")
-    axes[1, 0].plot(prod_t, prod_density, lw=0.9, label="production")
-    axes[1, 0].axvline(prod_t[0], color="k", ls="--", lw=0.8)
+    axes[1, 0].plot(npt_t, npt_density, lw=0.9)
     axes[1, 0].set(title="NPT density", xlabel="time (ps)", ylabel="density (g/cm3)")
-    axes[1, 0].legend(fontsize=8)
 
-    pressure = first_column(production, "pressure")
+    pressure = first_column(npt, "pressure")
     finite = np.isfinite(pressure)
-    axes[1, 1].plot(prod_t[finite], pressure[finite], lw=0.5, alpha=0.25, label="instantaneous")
-    axes[1, 1].plot(prod_t[finite], moving_average(pressure[finite], 25), lw=1.2, label="25-point mean")
+    axes[1, 1].plot(npt_t[finite], pressure[finite], lw=0.5, alpha=0.25, label="instantaneous")
+    axes[1, 1].plot(npt_t[finite], moving_average(pressure[finite], 25), lw=1.2, label="25-point mean")
     axes[1, 1].axhline(1.0, color="k", ls="--", lw=0.8)
-    axes[1, 1].set(title="Production pressure", xlabel="time (ps)", ylabel="pressure (bar)")
+    axes[1, 1].set(title="NPT pressure", xlabel="time (ps)", ylabel="pressure (bar)")
     axes[1, 1].legend(fontsize=8)
 
-    fig.suptitle("Ala12 extended SPONGE run: 200 ps NPT equilibration + 500 ps production")
+    fig.suptitle("Ala12 extended SPONGE run: 50 ps NVT + 500 ps NPT")
     path = FIGURES / "ala12_extended_thermodynamics.png"
     fig.savefig(path, dpi=220)
     plt.close(fig)
-    prod_temp = first_column(production, "temperature")
-    prod_potential = first_column(production, "potential")
+    npt_temp = first_column(npt, "temperature")
+    npt_potential = first_column(npt, "potential")
     return {
         "figure": str(path.relative_to(ROOT)),
-        "production_time_ps": float(prod_t[-1] - prod_t[0]),
-        "temperature_mean_K": float(np.nanmean(prod_temp)),
-        "temperature_blocks_K": five_blocks(prod_temp[1:]),
-        "density_mean_g_cm3": float(np.nanmean(prod_density)),
-        "density_blocks_g_cm3": five_blocks(prod_density[1:]),
-        "density_slope_g_cm3_per_ns": slope_per_ns(prod_t[1:], prod_density[1:]),
-        "potential_blocks_kcal_mol": five_blocks(prod_potential[1:]),
-        "potential_slope_kcal_mol_per_ns": slope_per_ns(prod_t[1:], prod_potential[1:]),
+        "npt_time_ps": float(npt_t[-1] - npt_t[0]),
+        "temperature_mean_K": float(np.nanmean(npt_temp)),
+        "temperature_blocks_K": five_blocks(npt_temp[1:]),
+        "density_mean_g_cm3": float(np.nanmean(npt_density)),
+        "density_blocks_g_cm3": five_blocks(npt_density[1:]),
+        "density_slope_g_cm3_per_ns": slope_per_ns(npt_t[1:], npt_density[1:]),
+        "potential_blocks_kcal_mol": five_blocks(npt_potential[1:]),
+        "potential_slope_kcal_mol_per_ns": slope_per_ns(npt_t[1:], npt_potential[1:]),
         "pressure_mean_bar": float(np.nanmean(pressure)),
     }
 

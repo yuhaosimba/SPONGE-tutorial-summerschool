@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from analysis import dihedral_series, histogram_overlap, read_crd
+from analysis import VACUUM_BOX, dihedral_series, histogram_overlap, load_sponge_universe
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -118,8 +118,10 @@ def main() -> int:
         )
         passed = completed.returncode == 0 and (case_dir / "mdcrd.dat").exists()
         if passed:
-            coordinates = read_crd(case_dir / "mdcrd.dat", atom_count=22)
-            psi = dihedral_series(coordinates, PSI_ATOMS)
+            universe = load_sponge_universe(
+                case_dir / "ALAD_mass.txt", case_dir / "mdcrd.dat", VACUUM_BOX
+            )
+            psi = dihedral_series(universe, PSI_ATOMS)
             burn_in = 0 if args.profile == "smoke" else int(0.2 * psi.size)
             samples.append(psi[burn_in:])
             np.savetxt(case_dir / "psi-from-trajectory.txt", psi)

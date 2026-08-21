@@ -254,11 +254,8 @@ ALA12.pdb
 | 阶段 | mode | 步数 | dt | 时间 | 温度/压力 |
 |---|---:|---:|---:|---:|---|
 | `00_minimize` | minimization | 5000 | — | — | — |
-| `01_nvt_100K` | NVT | 10000 | 1 fs | 10 ps | 100 K |
-| `02_nvt_200K` | NVT | 10000 | 1 fs | 10 ps | 200 K |
-| `03_nvt_300K` | NVT | 30000 | 1 fs | 30 ps | 300 K |
-| `04_npt_equilibrate` | NPT | 100000 | 2 fs | 200 ps | 300 K、1 bar |
-| `05_production` | NPT | 250000 | 2 fs | 500 ps | 300 K、1 bar |
+| `01_nvt_heat` | NVT | 50000 | 1 fs | 50 ps | 300 K |
+| `02_npt` | NPT | 250000 | 2 fs | 500 ps | 300 K、1 bar |
 
 配置文件位于 `configs/ala12/extended/`。
 
@@ -270,11 +267,10 @@ ALA12.pdb
 md_name = "Ala12 extended minimization"
 mode = "minimization"
 step_limit = 5000
-cutoff = 8.0
 default_in_file_prefix = "ALA12"
 write_information_interval = 500
 write_mdout_interval = 500
-write_restart_file_interval = 5000
+write_restart_file_interval = 1000
 print_zeroth_frame = 1
 ```
 
@@ -282,85 +278,69 @@ print_zeroth_frame = 1
 
 ## 2.5 NVT mdin
 
-三个 NVT 阶段使用相同结构：
+最小化后直接进行目标温度为 300 K 的 NVT：
 
 ```toml
-md_name = "STAGE_NAME"
+md_name = "Ala12 direct NVT heating to 300 K"
 mode = "nvt"
-step_limit = STEP_LIMIT
+step_limit = 50000
 dt = 0.001
-cutoff = 8.0
+
 default_in_file_prefix = "ALA12"
 coordinate_in_file = "start_coordinate.txt"
 velocity_in_file = "start_velocity.txt"
+
 constrain_mode = "SHAKE"
 thermostat = "middle_langevin"
-thermostat_tau = 0.1
-thermostat_seed = SEED
-target_temperature = TEMPERATURE
+target_temperature = 300.0
 write_information_interval = 500
 write_mdout_interval = 500
 write_trajectory_interval = 1000
-write_restart_file_interval = RESTART_INTERVAL
+write_restart_file_interval = 1000
 print_zeroth_frame = 1
 ```
 
-阶段差异：
-
-| 文件 | `step_limit` | `thermostat_seed` | `target_temperature` | `write_restart_file_interval` |
-|---|---:|---:|---:|---:|
-| `01_nvt_100K.spg.toml` | 10000 | 2026 | 100.0 | 10000 |
-| `02_nvt_200K.spg.toml` | 10000 | 2027 | 200.0 | 10000 |
-| `03_nvt_300K.spg.toml` | 30000 | 2028 | 300.0 | 30000 |
-
-`dt = 0.001 ps`，即 1 fs。SHAKE 用于约束含氢高频键。
+`dt = 0.001 ps`，即 1 fs；总时间为 50 ps。恒温器目标温度从该阶段开始设为 300 K，不再设置 100 K 和 200 K 中间阶段。SHAKE 用于约束含氢高频键。
 
 ## 2.6 NPT mdin
 
-NPT 平衡和生产使用相同的温压设置：
+NPT 使用一个 250000 步的阶段：
 
 ```toml
-md_name = "STAGE_NAME"
+md_name = "Ala12 NPT"
 mode = "npt"
-step_limit = STEP_LIMIT
+step_limit = 250000
 dt = 0.002
-cutoff = 8.0
+
 default_in_file_prefix = "ALA12"
 coordinate_in_file = "start_coordinate.txt"
 velocity_in_file = "start_velocity.txt"
+
 constrain_mode = "SHAKE"
 thermostat = "middle_langevin"
-thermostat_tau = 0.1
-thermostat_seed = SEED
 target_temperature = 300.0
+
 barostat = "andersen_barostat"
-barostat_tau = 1.0
-barostat_update_interval = 10
 target_pressure = 1.0
+
 write_information_interval = 500
 write_mdout_interval = 500
 write_trajectory_interval = 1000
-write_restart_file_interval = 50000
+write_restart_file_interval = 1000
+
 print_zeroth_frame = 1
 print_pressure = 1
 ```
 
-阶段差异：
+`dt = 0.002 ps`，250000 步对应 500 ps。延长到 10 ns 时，将 `step_limit` 改为 `5000000`。
 
-| 文件 | `step_limit` | `thermostat_seed` | 时间 |
-|---|---:|---:|---:|
-| `04_npt_equilibrate.spg.toml` | 100000 | 2029 | 200 ps |
-| `05_production.spg.toml` | 250000 | 2030 | 500 ps |
-
-500 ps 生产段用于课堂演示。延长到 10 ns 时，将生产阶段的 `step_limit` 改为 `5000000`。
-
-## 2.7 运行六个阶段
+## 2.7 运行三个阶段
 
 ```bash
 pixi run ala12-extended
 ```
 
-该任务会构建 10 Å 水盒，并给每阶段设置 1800 s 超时。已设置 `SPONGE_BIN` 时使用指定的 SPONGE，否则使用环境中的 SPONGE。
+该任务会构建 10 Å 水盒，并给每阶段设置 1800 s 超时。运行前必须按第一部分设置 `SPONGE_BIN`。
 
 每个阶段实际执行：
 
@@ -413,7 +393,29 @@ results/figures/ala12_extended_thermodynamics.png
 
 仓库内原有 Ala12 曲线来自 5 Å 水层。重建 10 Å 体系后需要重新运行和绘图，两套体系的能量绝对值不混用。
 
-## 2.10 折叠分析
+## 2.10 热力学分析脚本
+
+使用 `Xponge.analysis.MdoutReader` 读取 `mdout.txt`。其中 `****` 会转换为 `NaN`：
+
+```python
+from Xponge.analysis import MdoutReader
+
+nvt = MdoutReader("runs/ala12-extended/01_nvt_heat/mdout.txt")
+npt = MdoutReader("runs/ala12-extended/02_npt/mdout.txt")
+```
+
+各列可按表头名称读取：
+
+```python
+temperature = nvt.temperature
+potential = npt.potential
+density = npt.density
+pressure = npt.pressure
+```
+
+`scripts/analysis.py` 在 `MdoutReader` 外封装了一层 DataFrame，供 Matplotlib 绘图脚本使用。Notebook `notebooks/04_analysis_and_comparison.ipynb` 展示 Xponge 读取、二面角计算和 WHAM。
+
+## 2.11 折叠分析
 
 生产轨迹可分析：
 
@@ -710,6 +712,54 @@ results/extended-summary.json
 | MetaD | 时间依赖偏置 | bias 重建或重加权 |
 | Umbrella | 固定窗口偏置 | WHAM 或 MBAR |
 
+当前分析的职责边界：
+
+| 数据 | 处理方式 |
+|---|---|
+| `mdout.txt` | `Xponge.analysis.MdoutReader` |
+| raw 拓扑、`mdcrd.dat`、`mdbox.txt` | Xponge 的 MDAnalysis reader |
+| φ/ψ、RMSD、Rg、RMSF | MDAnalysis，轨迹由 Xponge reader 提供 |
+| `Meta_Potential.txt`、hill 日志 | NumPy 或文本读取 |
+| Umbrella PMF | `Xponge.analysis.wham.WHAM` |
+| 作图 | Matplotlib |
+
+读取 SPONGE 轨迹并计算二面角：
+
+```python
+import numpy as np
+import MDAnalysis as mda
+import Xponge.analysis.md_analysis  # 注册 SPONGE 拓扑和轨迹格式
+
+case = "runs/alad-extended/normal-md"
+u = mda.Universe(f"{case}/ALAD_mass.txt", f"{case}/mdcrd.dat",
+                 box=[999, 999, 999, 90, 90, 90])
+phi_atoms = u.atoms[[4, 6, 8, 14]]
+psi_atoms = u.atoms[[6, 8, 14, 16]]
+phi = np.radians([phi_atoms.dihedral.value() for _ in u.trajectory])
+psi = np.radians([psi_atoms.dihedral.value() for _ in u.trajectory])
+```
+
+Umbrella 使用 Xponge WHAM：
+
+```python
+import numpy as np
+from Xponge.analysis.wham import WHAM
+
+# samples 的形状为 (窗口数, 每窗口采样数)，单位为 rad
+cvs = np.asarray(samples)
+edges = np.linspace(-np.pi, np.pi, 73)
+centers = np.linspace(-np.pi, np.pi, len(samples), endpoint=False)
+
+wham = WHAM(edges, temperature=300.0, weight=10.0,
+            references=centers, period=2 * np.pi)
+wham.cvs = cvs
+wham.sampling_steps = cvs.shape[1]
+x, free_energy, f_record = wham.main()
+np.savetxt("wham.dat", np.column_stack([x, free_energy]))
+```
+
+完整实现位于 `scripts/run_umbrella_windows.py`。该脚本通过 Xponge 的 MDAnalysis reader 读取轨迹、计算 ψ，再把各窗口样本交给 Xponge WHAM。
+
 当前 MetaD 为二维 φ/ψ，Umbrella PMF 为一维 ψ。数值比较前，需要把重加权后的 MetaD 分布边缘化到 ψ。
 
 ## 3.7 收敛检查
@@ -720,17 +770,7 @@ MetaD：比较不同累计时间的偏置面，检查周期边界、hill 沉积�
 
 Umbrella：比较各窗口时间分块、相邻重叠和首尾重叠，检查 PMF 对补窗和采样长度的稳定性。
 
-## 常见错误
 
-| 现象 | 检查项 |
-|---|---|
-| `SPONGE not found` | 使用 `pixi run`，或设置绝对路径 `SPONGE_BIN` |
-| SPONGE 构建依赖混乱 | 在 SPONGE 源码仓库执行 `pixi install -e <环境名> --clean-envs`，然后重新配置和编译 |
-| `the box is too small` | ALAD coordinate 文件末行的 box |
-| MetaD CV 为 `****` | MetaD 是否使用 60 Å 周期运行副本 |
-| Umbrella CV 为 `****` | 使用脚本从 `mdcrd.dat` 计算 ψ |
-| WHAM 出现非有限值 | 窗口覆盖、burn-in 和重叠 |
-| Ala12 轨迹断链 | 先进行 PBC whole-molecule 处理 |
 
 ## 参考资料
 

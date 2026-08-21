@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run a staged Ala12 equilibration/production protocol."""
+"""Run the Ala12 equilibration and production protocol."""
 
 from __future__ import annotations
 
@@ -18,10 +18,7 @@ STAGES_BY_PROFILE = {
     "smoke": ("00_minimize", "01_nvt_heat", "02_npt_equilibrate", "03_production"),
     "observational": ("00_minimize", "01_nvt_heat", "02_npt_equilibrate", "03_production"),
     "teaching": ("00_minimize", "01_nvt_heat", "02_npt_equilibrate", "03_production"),
-    "extended": (
-        "00_minimize", "01_nvt_100K", "02_nvt_200K", "03_nvt_300K",
-        "04_npt_equilibrate", "05_production",
-    ),
+    "extended": ("00_minimize", "01_nvt_heat", "02_npt"),
 }
 
 

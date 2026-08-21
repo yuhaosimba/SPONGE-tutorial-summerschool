@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from analysis import dihedral_series, read_crd
+from analysis import VACUUM_BOX, dihedral_series, load_sponge_universe
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -63,9 +63,11 @@ def run_case(
         "stderr_tail": completed.stderr.splitlines()[-8:],
     }
     if passed:
-        coordinates = read_crd(case_dir / "mdcrd.dat", 22)
-        phi = dihedral_series(coordinates, (4, 6, 8, 14))
-        psi = dihedral_series(coordinates, (6, 8, 14, 16))
+        universe = load_sponge_universe(
+            case_dir / "ALAD_mass.txt", case_dir / "mdcrd.dat", VACUUM_BOX
+        )
+        phi = dihedral_series(universe, (4, 6, 8, 14))
+        psi = dihedral_series(universe, (6, 8, 14, 16))
         np.savetxt(
             case_dir / "phi-psi-from-trajectory.txt",
             np.column_stack([phi, psi]), header="phi_rad psi_rad",

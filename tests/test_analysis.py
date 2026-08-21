@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 
 from scripts.analysis import (
@@ -7,8 +9,12 @@ from scripts.analysis import (
     free_energy_from_probability,
     histogram_overlap,
     periodic_difference,
+    load_sponge_universe,
     read_mdout,
 )
+
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_periodic_difference_wraps_pi_boundary():
@@ -18,12 +24,15 @@ def test_periodic_difference_wraps_pi_boundary():
     np.testing.assert_allclose(delta, [0.2, -0.2], atol=1e-12)
 
 
-def test_dihedral_series_returns_finite_radians():
-    frame = np.array(
-        [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [2.0, 1.0, 1.0]]
+def test_xponge_mdanalysis_reader_and_dihedral_when_smoke_output_exists():
+    case = ROOT / "runs/runtime-smoke/alad-normal"
+    if not (case / "mdcrd.dat").exists():
+        return
+    universe = load_sponge_universe(
+        case / "ALAD_mass.txt", case / "mdcrd.dat", case / "mdbox.txt"
     )
-    values = dihedral_series(np.stack([frame, frame]), (0, 1, 2, 3))
-    assert values.shape == (2,)
+    values = dihedral_series(universe, (4, 6, 8, 14))
+    assert values.shape == (len(universe.trajectory),)
     assert np.isfinite(values).all()
 
 
@@ -41,4 +50,3 @@ def test_real_mdout_parser_tolerates_unavailable_cv(tmp_path):
     frame = read_mdout(mdout)
     assert np.isnan(frame.loc[0, "PHI"])
     assert frame.loc[1, "PSI"] == 2.0
-

@@ -86,3 +86,29 @@ def test_all_committed_toml_files_parse():
     for path in ROOT.rglob("*.toml"):
         if ".pixi" not in path.parts:
             tomllib.loads(path.read_text(encoding="utf-8"))
+
+
+def test_extended_ala12_matches_lecture_protocol():
+    config_dir = ROOT / "configs" / "ala12" / "extended"
+    assert {path.name for path in config_dir.glob("*.spg.toml")} == {
+        "00_minimize.spg.toml",
+        "01_nvt_heat.spg.toml",
+        "02_npt.spg.toml",
+    }
+    minimize = tomllib.loads((config_dir / "00_minimize.spg.toml").read_text())
+    nvt = tomllib.loads((config_dir / "01_nvt_heat.spg.toml").read_text())
+    npt = tomllib.loads((config_dir / "02_npt.spg.toml").read_text())
+
+    assert minimize["write_restart_file_interval"] == 1000
+    assert nvt["target_temperature"] == 300.0
+    assert npt["step_limit"] == 250000
+    for dynamics in (nvt, npt):
+        assert dynamics["write_information_interval"] == 500
+        assert dynamics["write_mdout_interval"] == 500
+        assert dynamics["write_trajectory_interval"] == 1000
+        assert dynamics["write_restart_file_interval"] == 1000
+        assert "cutoff" not in dynamics
+        assert "thermostat_tau" not in dynamics
+        assert "thermostat_seed" not in dynamics
+    assert "barostat_tau" not in npt
+    assert "barostat_update_interval" not in npt

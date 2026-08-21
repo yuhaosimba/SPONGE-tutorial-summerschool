@@ -1,9 +1,8 @@
 md_name = "Ala12 extended minimization"
 mode = "minimization"
 step_limit = 5000
-cutoff = 8.0
 default_in_file_prefix = "ALA12"
 write_information_interval = 500
 write_mdout_interval = 500
-write_restart_file_interval = 5000
+write_restart_file_interval = 1000
 print_zeroth_frame = 1

@@ -90,9 +90,11 @@ Linux、macOS 和 Windows 均可从 `conda.spongemm.cn` 安装 Pixi。conda-forg
 configs/      SPONGE 输入配置
 docs/         版本、科学性与运行说明
 notebooks/    教学 notebook
-scripts/      建模、环境检查和运行器
+scripts/      建模、运行和分析脚本
 tests/        仓库和结果验收
 ```
+
+分析代码见 `scripts/analysis.py`、`scripts/plot_extended_results.py` 和 `scripts/run_umbrella_windows.py`。逐步讲解见 `notebooks/04_analysis_and_comparison.ipynb` 及讲义的 2.10、3.6 节。
 
 ## 查看实测曲线
 
@@ -115,4 +117,4 @@ pixi run umbrella-extended
 pixi run plot-extended
 ```
 
-当前仓库保存的历史 Ala12 延长结果来自早期 5 Å smoke 拓扑；修正后的 `ala12-extended` 会重新构建 10 Å teaching 水盒，不能把旧曲线当作新体系的结果。协议包括 Ala12 分段升温、200 ps NPT 平衡和 500 ps NPT 生产；ALAD 2 ns normal MD、2 ns 标准二维 MetaD，以及 24 × 500 ps 周期 Umbrella。结果图位于 `results/figures/`，可交互讲解见 `notebooks/05_observational_results.ipynb`。仍需用独立种子和时间分块验证科学收敛。
+当前仓库保存的历史 Ala12 延长结果来自早期 5 Å smoke 拓扑和旧的分段升温协议；不能把旧曲线当作当前体系的结果。修正后的 `ala12-extended` 会重新构建 10 Å teaching 水盒，使用一次 NVT 直接升至 300 K，再运行一个 250000 步、500 ps 的 NPT 阶段。ALAD 协议为 2 ns normal MD、2 ns 标准二维 MetaD，以及 24 × 500 ps 周期 Umbrella。结果图位于 `results/figures/`，可交互讲解见 `notebooks/05_observational_results.ipynb`。仍需用独立种子和时间分块验证科学收敛。
