@@ -9,7 +9,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from analysis import read_mdout
+from analysis import read_mdout, read_metad_bias_grid
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -79,7 +79,9 @@ def plot_ala12() -> dict:
 def plot_alad() -> dict:
     normal = np.loadtxt(ROOT / "runs/alad-observational/normal-md/phi-psi-from-trajectory.txt")
     meta_angles = np.loadtxt(ROOT / "runs/alad-observational/meta/phi-psi-from-trajectory.txt")
-    meta = np.loadtxt(ROOT / "runs/alad-observational/meta/Meta_Potential.txt", comments="#")
+    _, _, potential = read_metad_bias_grid(
+        ROOT / "runs/alad-observational/meta/Meta_Potential.txt"
+    )
     umbrella_root = ROOT / "runs/umbrella-observational"
     umbrella_report = json.loads((umbrella_root / "report.json").read_text())
     window_samples = [
@@ -93,9 +95,6 @@ def plot_alad() -> dict:
     axes[0, 0].set(title="Normal MD coverage", xlabel="phi (deg)", ylabel="psi (deg)", xlim=(-180, 180), ylim=(-180, 180))
     axes[0, 1].scatter(np.degrees(meta_angles[:, 0]), np.degrees(meta_angles[:, 1]), s=5, alpha=0.4, c=np.arange(meta_angles.shape[0]), cmap="viridis")
     axes[0, 1].set(title="Standard MetaD trajectory coverage", xlabel="phi (deg)", ylabel="psi (deg)", xlim=(-180, 180), ylim=(-180, 180))
-    phi_unique = np.unique(meta[:, 0])
-    psi_unique = np.unique(meta[:, 1])
-    potential = meta[:, 2].reshape(phi_unique.size, psi_unique.size)
     image = axes[0, 2].imshow(
         potential.T, origin="lower", extent=(-180, 180, -180, 180), aspect="auto", cmap="coolwarm"
     )

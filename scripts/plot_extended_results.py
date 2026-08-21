@@ -9,7 +9,13 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from analysis import VACUUM_BOX, dihedral_series, load_sponge_universe, read_mdout
+from analysis import (
+    VACUUM_BOX,
+    dihedral_series,
+    load_sponge_universe,
+    read_mdout,
+    read_metad_bias_grid,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -99,7 +105,7 @@ def plot_alad() -> dict:
     run = ROOT / "runs/alad-extended"
     normal = np.loadtxt(run / "normal-md/phi-psi-from-trajectory.txt")
     meta_angles = np.loadtxt(run / "meta/phi-psi-from-trajectory.txt")
-    meta_grid = np.loadtxt(run / "meta/Meta_Potential.txt", comments="#")
+    phi_grid, psi_grid, bias = read_metad_bias_grid(run / "meta/Meta_Potential.txt")
     umbrella = ROOT / "runs/umbrella-extended"
     umbrella_report = json.loads((umbrella / "report.json").read_text())
     wham = np.loadtxt(umbrella / "wham.dat")
@@ -141,13 +147,12 @@ def plot_alad() -> dict:
         ticks=(-180, -90, 0, 90, 180),
     )
 
-    phi_unique = np.unique(meta_grid[:, 0])
-    psi_unique = np.unique(meta_grid[:, 1])
-    bias = meta_grid[:, 2].reshape(phi_unique.size, psi_unique.size)
     diagnostic_surface = -bias
     diagnostic_surface -= np.nanmin(diagnostic_surface)
     image = axes[1, 0].imshow(
-        diagnostic_surface.T, origin="lower", extent=(-180, 180, -180, 180),
+        diagnostic_surface, origin="lower",
+        extent=(np.degrees(phi_grid[0]), np.degrees(phi_grid[-1]),
+                np.degrees(psi_grid[0]), np.degrees(psi_grid[-1])),
         aspect="auto", cmap="magma", vmin=0,
     )
     axes[1, 0].set(title="MetaD -Vbias Ramachandran surface", xlabel="phi (deg)", ylabel="psi (deg)")

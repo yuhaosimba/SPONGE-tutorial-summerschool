@@ -8,31 +8,18 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
+from analysis import read_metad_bias_grid
+
 
 ROOT = Path(__file__).resolve().parents[1]
 RUN = ROOT / "runs/alad-extended/meta"
 OUTPUT = ROOT / "results/figures/alad_metad_potential_surface.png"
 
 
-def load_bias_grid(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Return phi, psi and Vbias on a psi-by-phi grid."""
-    table = np.loadtxt(path, comments="#")
-    phi = np.unique(table[:, 0])
-    psi = np.unique(table[:, 1])
-    bias = np.full((psi.size, phi.size), np.nan)
-
-    phi_index = {value: index for index, value in enumerate(phi)}
-    psi_index = {value: index for index, value in enumerate(psi)}
-    for phi_value, psi_value, potential, *_ in table:
-        bias[psi_index[psi_value], phi_index[phi_value]] = potential
-
-    if not np.isfinite(bias).all():
-        raise ValueError(f"Incomplete MetaD grid in {path}")
-    return np.degrees(phi), np.degrees(psi), bias
-
-
 def main() -> None:
-    phi, psi, bias = load_bias_grid(RUN / "Meta_Potential.txt")
+    phi, psi, bias = read_metad_bias_grid(RUN / "Meta_Potential.txt")
+    phi = np.degrees(phi)
+    psi = np.degrees(psi)
     trajectory = np.loadtxt(RUN / "phi-psi-from-trajectory.txt", comments="#")
     trajectory_deg = np.degrees(trajectory)
 

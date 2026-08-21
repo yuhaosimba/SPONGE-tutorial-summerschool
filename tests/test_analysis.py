@@ -10,6 +10,7 @@ from scripts.analysis import (
     histogram_overlap,
     periodic_difference,
     load_sponge_universe,
+    read_metad_bias_grid,
     read_mdout,
 )
 
@@ -50,3 +51,15 @@ def test_real_mdout_parser_tolerates_unavailable_cv(tmp_path):
     frame = read_mdout(mdout)
     assert np.isnan(frame.loc[0, "PHI"])
     assert frame.loc[1, "PSI"] == 2.0
+
+
+def test_metad_grid_uses_psi_rows_and_phi_columns(tmp_path):
+    table = tmp_path / "Meta_Potential.txt"
+    table.write_text(
+        "# phi psi bias\n"
+        "1 20 120\n0 10 10\n1 10 110\n0 20 20\n"
+    )
+    phi, psi, bias = read_metad_bias_grid(table)
+    np.testing.assert_allclose(phi, [0, 1])
+    np.testing.assert_allclose(psi, [10, 20])
+    np.testing.assert_allclose(bias, [[10, 110], [20, 120]])
