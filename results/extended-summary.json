@@ -1,0 +1,54 @@
+{
+  "ala12": {
+    "figure": "results/figures/ala12_extended_thermodynamics.png",
+    "production_time_ps": 500.0,
+    "temperature_mean_K": 301.06860279441116,
+    "temperature_blocks_K": [
+      300.5926,
+      300.9664,
+      301.89270000000005,
+      301.2717,
+      300.66889999999995
+    ],
+    "density_mean_g_cm3": 1.0618009980039917,
+    "density_blocks_g_cm3": [
+      1.062638,
+      1.063323,
+      1.0634409999999999,
+      1.060523,
+      1.059044
+    ],
+    "density_slope_g_cm3_per_ns": -0.01061197364789448,
+    "potential_blocks_kcal_mol": [
+      -5912.561900000001,
+      -5922.5203,
+      -5931.5667,
+      -5922.4542,
+      -5926.1419
+    ],
+    "potential_slope_kcal_mol_per_ns": -28.87437245748886,
+    "pressure_mean_bar": 9.437624750499
+  },
+  "alad": {
+    "figure": "results/figures/alad_extended_sampling_comparison.png",
+    "normal_frames": 4000,
+    "meta_frames": 4000,
+    "normal_coverage_fraction": 0.1412037037037037,
+    "meta_coverage_fraction": 0.8641975308641975,
+    "meta_bias_max_kcal_mol": 18.183641,
+    "meta_hill_records": 4001,
+    "umbrella_windows": 24,
+    "umbrella_overlap_min_mean_max": [
+      0.19874999999999998,
+      0.45875,
+      0.91875
+    ],
+    "umbrella_center_mad_mean_rad": 0.16595972541901843,
+    "wham_finite_fraction": 1.0,
+    "wham_range_kcal_mol": [
+      0.0,
+      6.359356560823894
+    ],
+    "scientifically_converged": false
+  }
+}

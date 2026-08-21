@@ -1,0 +1,11 @@
+md_name = "Ala12 CPU smoke minimization"
+mode = "minimization"
+step_limit = 2
+cutoff = 8.0
+default_in_file_prefix = "ALA12"
+write_information_interval = 1
+write_mdout_interval = 1
+write_restart_file_interval = 2
+print_zeroth_frame = 1
+dont_check_input = 1
+

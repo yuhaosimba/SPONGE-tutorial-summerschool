@@ -1,0 +1,32 @@
+{
+  "ala12": {
+    "figure": "results/figures/ala12_nvt_npt_thermodynamics.png",
+    "nvt_time_ps": 40.0,
+    "npt_time_ps": 100.0,
+    "nvt_temperature_last_half_mean_K": 300.165294117647,
+    "npt_density_last_half_mean_g_cm3": 0.9969197368421051,
+    "density_crosscheck_max_abs": 0.014449022741397033
+  },
+  "alad": {
+    "figure": "results/figures/alad_sampling_comparison.png",
+    "normal_frames": 2000,
+    "meta_frames": 2000,
+    "umbrella_windows": 12,
+    "umbrella_wham_finite_fraction": 1.0,
+    "umbrella_overlap": [
+      0.1375,
+      0.135,
+      0.025,
+      0.2175,
+      0.03,
+      0.17,
+      0.10250000000000001,
+      0.2075,
+      0.2525,
+      0.09,
+      0.12,
+      0.1925
+    ],
+    "scientifically_converged": false
+  }
+}

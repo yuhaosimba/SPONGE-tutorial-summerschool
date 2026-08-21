@@ -1,0 +1,88 @@
+from __future__ import annotations
+
+import json
+import tomllib
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_required_tutorial_files_exist():
+    required = [
+        "README.md",
+        "OUTLINE.md",
+        "pixi.toml",
+        "notebooks/00_environment.ipynb",
+        "notebooks/01_ala12_explicit_solvent.ipynb",
+        "notebooks/02_alad_sampling.ipynb",
+        "notebooks/03_umbrella_wham.ipynb",
+        "notebooks/04_analysis_and_comparison.ipynb",
+        "notebooks/05_observational_results.ipynb",
+        "LECTURE_NOTES.md",
+        "configs/alad/cv-normal.txt",
+        "configs/alad/cv-umbrella.txt",
+        "configs/alad/cv-meta.txt",
+    ]
+    missing = [name for name in required if not (ROOT / name).is_file()]
+    assert not missing, f"missing tutorial files: {missing}"
+
+
+def test_notebooks_are_clean_and_have_tutorial_sections():
+    for path in sorted((ROOT / "notebooks").glob("*.ipynb")):
+        notebook = json.loads(path.read_text(encoding="utf-8"))
+        assert notebook["nbformat"] == 4
+        assert notebook["cells"]
+        text = "\n".join(
+            "".join(cell.get("source", [])) for cell in notebook["cells"]
+        )
+        assert "学习目标" in text
+        assert "练习" in text
+        assert all(not cell.get("outputs") for cell in notebook["cells"] if cell["cell_type"] == "code")
+
+
+def test_generated_system_summary_when_present():
+    path = ROOT / "data" / "generated" / "system-summary.json"
+    if not path.exists():
+        return
+    summary = json.loads(path.read_text(encoding="utf-8"))
+    assert summary["alad"]["atom_count"] == 22
+    assert summary["ala12"]["residue_count"] > 12
+
+
+def test_extended_cpu_reports_when_present():
+    protocol = ROOT / "runs/ala12-smoke/report.json"
+    if protocol.exists():
+        report = json.loads(protocol.read_text())
+        assert report["all_passed"] is True
+        assert len(report["stages"]) == 4
+    umbrella = ROOT / "runs/umbrella-smoke/report.json"
+    if umbrella.exists():
+        report = json.loads(umbrella.read_text())
+        assert report["execution_passed"] is True
+        assert report["analysis"]["scientifically_converged"] is False
+
+
+def test_runtime_report_when_present():
+    path = ROOT / "runs" / "runtime-smoke" / "report.json"
+    if not path.exists():
+        return
+    report = json.loads(path.read_text(encoding="utf-8"))
+    assert report["binary_check"]["backend"] in {
+        "accelerator",
+        "cpu-or-static-accelerator",
+        "not-determined",
+    }
+    assert report["all_passed"] is True
+    assert {case["case"] for case in report["cases"]} == {
+        "ala12-nvt",
+        "alad-normal",
+        "alad-umbrella",
+        "alad-meta",
+    }
+
+
+def test_all_committed_toml_files_parse():
+    for path in ROOT.rglob("*.toml"):
+        if ".pixi" not in path.parts:
+            tomllib.loads(path.read_text(encoding="utf-8"))

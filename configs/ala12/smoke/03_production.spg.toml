@@ -1,0 +1,24 @@
+md_name = "Ala12 CPU smoke production"
+mode = "npt"
+step_limit = 3
+dt = 0.001
+cutoff = 8.0
+default_in_file_prefix = "ALA12"
+coordinate_in_file = "start_coordinate.txt"
+velocity_in_file = "start_velocity.txt"
+constrain_mode = "SHAKE"
+thermostat = "middle_langevin"
+thermostat_tau = 0.1
+target_temperature = 300.0
+barostat = "andersen_barostat"
+barostat_tau = 1.0
+barostat_update_interval = 1
+target_pressure = 1.0
+write_information_interval = 1
+write_mdout_interval = 1
+write_trajectory_interval = 1
+write_restart_file_interval = 3
+print_zeroth_frame = 1
+print_pressure = 1
+dont_check_input = 1
+

@@ -1,0 +1,45 @@
+[workspace]
+name = "sponge-hands-on-tutorial"
+version = "0.1.0"
+description = "SPONGE and Xponge hands-on tutorial"
+channels = ["conda-forge"]
+platforms = ["linux-64", "win-64", "osx-arm64"]
+
+[dependencies]
+python = ">=3.10,<3.13"
+numpy = ">=1.26,<2"
+scipy = ">=1.11"
+pandas = ">=2.0"
+matplotlib = ">=3.8"
+seaborn = ">=0.13"
+mdanalysis = ">=2.7"
+jupyterlab = ">=4.0"
+nbconvert = ">=7.0"
+ipykernel = ">=6.0"
+pytest = ">=8.0"
+
+[pypi-dependencies]
+xponge = "==1.7.1"
+
+[pypi-options]
+index-url = "https://pypi.org/simple"
+
+[tasks]
+check-env = "python scripts/check_environment.py"
+build-smoke = "python scripts/build_systems.py --profile smoke"
+build-teaching = "python scripts/build_systems.py --profile teaching"
+runtime-checks = { cmd = "python scripts/run_runtime_checks.py", depends-on = ["build-smoke"] }
+ala12-protocol-smoke = { cmd = "python scripts/run_ala12_protocol.py --profile smoke", depends-on = ["build-smoke"] }
+umbrella-smoke = { cmd = "python scripts/run_umbrella_windows.py --profile smoke", depends-on = ["build-smoke"] }
+ala12-observational = { cmd = "python scripts/run_ala12_protocol.py --profile observational", depends-on = ["build-smoke"] }
+alad-observational = { cmd = "python scripts/run_alad_observational.py --profile observational", depends-on = ["build-smoke"] }
+umbrella-observational = { cmd = "python scripts/run_umbrella_windows.py --profile observational --omp-threads 1", depends-on = ["build-smoke"] }
+plot-observational = "python scripts/plot_observational_results.py"
+ala12-extended = { cmd = "python scripts/run_ala12_protocol.py --profile extended --timeout 1800", depends-on = ["build-teaching"] }
+alad-extended = { cmd = "python scripts/run_alad_observational.py --profile extended", depends-on = ["build-smoke"] }
+umbrella-extended = { cmd = "python scripts/run_umbrella_windows.py --profile extended --omp-threads 1", depends-on = ["build-smoke"] }
+plot-extended = "python scripts/plot_extended_results.py"
+plot-metad-surface = "python scripts/plot_metad_surface.py"
+validate-all = { depends-on = ["check-env", "runtime-checks", "ala12-protocol-smoke", "umbrella-smoke", "test"] }
+test = "python -m pytest -q"
+notebooks = "jupyter lab notebooks"
