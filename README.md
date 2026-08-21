@@ -123,4 +123,4 @@ pixi run plot-extended
 
 ![丙氨酸二肽采样、MetaD 二维面和 WHAM PMF](results/figures/alad_extended_sampling_comparison.png)
 
-图片由 `pixi run plot-extended` 生成。MetaD 的 `-Vbias` 是未重加权的诊断面；这些轨迹仍需通过延长模拟、时间分块和独立种子检验收敛。可交互讲解见 `notebooks/05_observational_results.ipynb`。
+图片由 `pixi run plot-extended` 生成。两处 MetaD `-Vbias` 图使用相同的 `magma` 色标：深色表示低相对自由能，浅色表示高相对自由能。`-Vbias` 是未重加权的诊断面，不是瞬时势能面；这些轨迹仍需通过延长模拟、时间分块和独立种子检验收敛。可交互讲解见 `notebooks/05_observational_results.ipynb`。

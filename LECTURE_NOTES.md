@@ -615,7 +615,15 @@ pixi run plot-metad-surface
 results/figures/alad_metad_potential_surface.png
 ```
 
-左图为最终 `Vbias(φ,ψ)`。右图为相对 `-Vbias`。当前数据是 2 ns 单次运行，右图作为偏置面诊断使用。
+左图为最终累积偏置 `Vbias(φ,ψ)`。右图按
+
+```text
+F(φ,ψ) ≈ -Vbias(φ,ψ) + C
+```
+
+绘制相对自由能估计，并将最低值平移到 0 kcal/mol。它不是体系的瞬时势能面。当前数据是 2 ns 单次运行，尚未完成重加权和收敛检验，因此称为 Ramachandran 诊断面。
+
+两处 `-Vbias` 图使用相同的 `magma` 色标和数值范围：深色表示低相对自由能，浅色表示高相对自由能。`Meta_Potential.txt` 读取为 `[psi, phi]` 网格；横轴为 φ，纵轴为 ψ。
 
 ## 3.5 周期 Umbrella Sampling
 
@@ -712,7 +720,7 @@ results/extended-summary.json
 
 ![丙氨酸二肽三种方法的采样、MetaD 二维面和 WHAM PMF](results/figures/alad_extended_sampling_comparison.png)
 
-上排依次为 Normal MD、MetaD 和 Umbrella 的 φ/ψ 采样点。下排为 MetaD 的 `-Vbias` Ramachandran 诊断面、Umbrella 窗口 ψ 分布和 Xponge WHAM 得到的一维 ψ PMF。Umbrella 点的颜色表示窗口中心 ψ0。
+上排依次为 Normal MD、MetaD 和 Umbrella 的 φ/ψ 采样点。下排为 MetaD 的 `-Vbias` Ramachandran 诊断面、Umbrella 窗口 ψ 分布和 Xponge WHAM 得到的一维 ψ PMF。Umbrella 点的颜色表示窗口中心 ψ0。Ramachandran 面中深色为低相对自由能，浅色为高相对自由能。
 
 MetaD 累积偏置及其二维诊断面可单独查看：
 
@@ -735,7 +743,8 @@ MetaD 累积偏置及其二维诊断面可单独查看：
 | `mdout.txt` | `Xponge.analysis.MdoutReader` |
 | raw 拓扑、`mdcrd.dat`、`mdbox.txt` | Xponge 的 MDAnalysis reader |
 | φ/ψ、RMSD、Rg、RMSF | MDAnalysis，轨迹由 Xponge reader 提供 |
-| `Meta_Potential.txt`、hill 日志 | NumPy 或文本读取 |
+| `Meta_Potential.txt` | `read_metad_bias_grid` 按 `[psi, phi]` 映射 |
+| hill 日志 | NumPy 或文本读取 |
 | Umbrella PMF | `Xponge.analysis.wham.WHAM` |
 | 作图 | Matplotlib |
 
