@@ -154,6 +154,7 @@ def plot_alad() -> dict:
         extent=(np.degrees(phi_grid[0]), np.degrees(phi_grid[-1]),
                 np.degrees(psi_grid[0]), np.degrees(psi_grid[-1])),
         aspect="auto", cmap="magma", vmin=0,
+        vmax=float(np.nanmax(diagnostic_surface)),
     )
     axes[1, 0].set(title="MetaD -Vbias Ramachandran surface", xlabel="phi (deg)", ylabel="psi (deg)")
     fig.colorbar(image, ax=axes[1, 0], label="relative diagnostic (kcal/mol)")

@@ -45,7 +45,7 @@ def main() -> None:
             free_energy_diagnostic,
             r"Diagnostic $-V_{bias}$ surface (not converged)",
             r"relative $-V_{bias}$ (kcal mol$^{-1}$)",
-            "magma_r",
+            "magma",
         ),
     )
     levels = np.linspace(0.0, float(np.nanmax(bias)), 16)
