@@ -7,18 +7,18 @@
 ## 模块 0：课前准备
 
 - SPONGE、Xponge 与分析工具的职责边界。
-- SPONGE 可执行文件和 `SPONGE_BIN`。
+- SPONGE Conda 包、可执行文件和 PATH。
 - 输入文件、restart、`mdout`、轨迹与 box 文件。
 - 随机种子、版本锁定和结果可复现性。
 
 ## 模块 1：从零安装 SPONGE 环境
 
 1. 检查操作系统、内存和磁盘。
-2. 在 Linux、macOS 或 Windows PowerShell 中安装 Pixi；三种系统均可使用 SPONGE 国内镜像提供的安装脚本。
-3. 从官方仓库获取 SPONGE 源码，按硬件选择 CUDA、HIP 或 CPU 构建环境。
-4. 用 SPONGE 仓库的 Pixi 环境完成配置、编译和可执行文件检查。
+2. 在 Linux、macOS 或 Windows CMD 中安装 Pixi；三种系统均可使用 SPONGE 国内镜像提供的安装脚本。
+3. 按硬件选择 `sponge-cuda13`、`sponge-cuda12`、`sponge-cpu` 或 `sponge-cpu-mpi`。
+4. 从 `conda.spongemm.cn` 安装预编译 SPONGE 包并检查可执行文件。
 5. 在教程仓库安装 Xponge、JupyterLab、NumPy、SciPy、pandas、Matplotlib、seaborn 和 MDAnalysis。
-6. 设置 `SPONGE_BIN`，运行环境检查和最小 smoke test。
+6. 运行环境检查和最小 smoke test。
 
 ## 模块 2：显式溶剂化丙氨酸十二肽
 

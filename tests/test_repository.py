@@ -91,6 +91,23 @@ def test_all_committed_toml_files_parse():
             tomllib.loads(path.read_text(encoding="utf-8"))
 
 
+def test_binary_conda_install_is_the_documented_default():
+    learner_docs = [
+        ROOT / "README.md",
+        ROOT / "LECTURE_NOTES.md",
+        ROOT / "docs/SPONGE_INSTALL.md",
+    ]
+    for path in learner_docs:
+        text = path.read_text(encoding="utf-8")
+        assert "pixi global install" in text
+        assert "sponge-cuda13" in text
+        assert "sponge-cuda12" in text
+        assert "sponge-cpu" in text
+    install_guide = learner_docs[-1].read_text(encoding="utf-8")
+    assert "普通上机不需要克隆和编译 SPONGE 源码" in install_guide
+    assert "SPONGE -v" in install_guide
+
+
 def test_mdin_constraints_use_grouped_toml_layout():
     mdin_paths = sorted((ROOT / "configs").rglob("*.spg.toml"))
     constrained = []

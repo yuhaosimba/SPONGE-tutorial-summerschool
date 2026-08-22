@@ -17,7 +17,7 @@ cd SPONGE-hands-on-tutorial
 
 ## 1.1 安装 Pixi
 
-Linux 与 macOS 均可使用 SPONGE 国内镜像安装 Pixi：
+Linux 与 macOS：
 
 ```bash
 curl -fsSL https://conda.spongemm.cn/pixi/install.sh | sh
@@ -31,136 +31,91 @@ source ~/.zshrc     # macOS 默认 zsh
 pixi --version
 ```
 
-Windows 使用 PowerShell，不使用 WSL：
+Windows 使用原生 CMD，不使用 WSL：
 
-本仓库提供原生 `win-64` 环境。
-
-在 PowerShell 中使用同一国内镜像安装 Pixi：
-
-```powershell
-powershell -ExecutionPolicy Bypass -Command "irm -UseBasicParsing https://conda.spongemm.cn/pixi/install.ps1 | iex"
+```bat
+powershell -ExecutionPolicy ByPass -c "irm https://conda.spongemm.cn/pixi/install.ps1 | iex"
 ```
 
-关闭并重新打开 PowerShell，检查版本：
+关闭并重新打开 CMD，检查版本：
 
-```powershell
+```bat
 pixi --version
 ```
 
-## 1.2 获取 SPONGE 源码
+## 1.2 选择 SPONGE 二进制包
 
-将 SPONGE 与教程仓库放在同一目录：
-
-```text
-workshop/
-├── SPONGE/
-└── SPONGE-hands-on-tutorial/
-```
-
-在该目录中执行：
-
-```bash
-git clone https://github.com/SPONGEMM/SPONGE.git
-git -C SPONGE rev-parse HEAD
-```
-
-保存输出的提交号。SPONGE 2 当前是预发布版本，不能只记录版本名。
-
-Windows PowerShell 使用相同的 `git clone` 和 `cd` 命令。
-
-## 1.3 选择并编译 SPONGE
-
-| 硬件与平台 | 构建环境 | 说明 |
+| 包 | 硬件 | 平台 |
 |---|---|---|
-| NVIDIA GPU，驱动不低于 570 | `dev-cuda13` | 推荐 |
-| NVIDIA GPU，驱动不低于 525 | `dev-cuda12` | 较旧驱动 |
-| AMD GPU 或海光 DCU，Linux | `dev-hip` | 系统需预装 HIP/ROCm |
-| CPU | `dev-cpu` | Linux、Windows、macOS ARM64 |
-| CPU + MPI | `dev-cpu-mpi` | Linux |
+| `sponge-cuda13` | NVIDIA GPU，驱动 ≥ 570 | Linux x86_64、Windows x64 |
+| `sponge-cuda12` | NVIDIA GPU，驱动 ≥ 525 | Linux x86_64、Windows x64 |
+| `sponge-cpu` | CPU | Linux x86_64/aarch64、Windows x64、macOS ARM64 |
+| `sponge-cpu-mpi` | CPU + MPI | Linux x86_64/aarch64 |
 
-Linux NVIDIA GPU 示例：
+有可用 NVIDIA GPU 时优先使用 CUDA 包。Linux 可用 `nvidia-smi` 查看驱动版本。没有可用 GPU 时使用 `sponge-cpu`。
 
-```bash
-nvidia-smi
-cd SPONGE
-SPONGE_ENV=dev-cuda13
-pixi install -e "$SPONGE_ENV"
-pixi run -e "$SPONGE_ENV" configure
-pixi run -e "$SPONGE_ENV" compile 4
-pixi run -e "$SPONGE_ENV" SPONGE --help
-```
+当前预编译包不包含 HIP/海光 DCU。这些平台按官方 Build Guide 从源码构建，不属于课堂主线。
 
-驱动只满足 CUDA 12 时，将环境改为 `dev-cuda12`。没有可用 GPU，或在 macOS ARM64 上运行时，使用 CPU 环境：
+## 1.3 安装 SPONGE
+
+Linux NVIDIA GPU、驱动不低于 570：
 
 ```bash
-cd SPONGE
-SPONGE_ENV=dev-cpu
-pixi install -e "$SPONGE_ENV"
-pixi run -e "$SPONGE_ENV" configure
-pixi run -e "$SPONGE_ENV" compile 4
-pixi run -e "$SPONGE_ENV" SPONGE --help
+pixi global install \
+  --channel https://conda.spongemm.cn \
+  --channel conda-forge \
+  sponge-cuda13
+SPONGE -v
 ```
 
-Windows PowerShell 示例：
-
-```powershell
-cd SPONGE
-$env:SPONGE_ENV = "dev-cuda13"
-pixi install -e $env:SPONGE_ENV
-pixi run -e $env:SPONGE_ENV install-msvc
-pixi run -e $env:SPONGE_ENV configure
-pixi run -e $env:SPONGE_ENV compile 4
-pixi run -e $env:SPONGE_ENV SPONGE --help
-```
-
-Windows 无 NVIDIA GPU 时将第一条设置命令改为 `$env:SPONGE_ENV = "dev-cpu"`。Windows 全程使用 PowerShell。
-
-完整的 CUDA、HIP、CPU、MPI 和故障处理命令见 `docs/SPONGE_INSTALL.md`。
-
-## 1.4 连接教程环境
-
-SPONGE 编译完成后进入同级的教程仓库。Linux 与 macOS：
+驱动不低于 525 但低于 570 时使用 `sponge-cuda12`。Linux CPU 和 macOS ARM64：
 
 ```bash
-cd ../SPONGE-hands-on-tutorial
-export SPONGE_BIN="../SPONGE/.pixi/envs/${SPONGE_ENV}/bin/SPONGE"
-test -x "$SPONGE_BIN"
+pixi global install \
+  --channel https://conda.spongemm.cn \
+  --channel conda-forge \
+  sponge-cpu
+SPONGE -v
+```
+
+Windows CMD：
+
+```bat
+pixi global install --channel https://conda.spongemm.cn --channel conda-forge sponge-cuda13
+SPONGE -v
+```
+
+Windows CPU 将最后一个参数改为 `sponge-cpu`。安装过程下载预编译 Conda 包，不调用 CMake、CUDA 编译器或 MSVC。
+
+## 1.4 安装教程环境
+
+```bash
+git clone https://github.com/yuhaosimba/SPONGE-tutorial-summerschool.git SPONGE-hands-on-tutorial
+cd SPONGE-hands-on-tutorial
 pixi install
 pixi run check-env
 ```
 
-Windows PowerShell：
+教程 Pixi 环境安装 Xponge 1.7.1、Python、JupyterLab 和绘图工具。SPONGE 已由全局 Pixi 环境暴露到 PATH，后续任务直接执行 `SPONGE`，无需设置 `SPONGE_BIN`。
 
-```powershell
-cd ..\SPONGE-hands-on-tutorial
-$env:SPONGE_BIN = "..\SPONGE\.pixi\envs\$env:SPONGE_ENV\bin\SPONGE.exe"
-if (-not (Test-Path $env:SPONGE_BIN)) {
-    throw "SPONGE executable not found: $env:SPONGE_BIN"
-}
-pixi install
-pixi run check-env
-```
-
-教程仓库的 Pixi 环境安装 Xponge 1.7.1、Python、JupyterLab 和绘图分析工具，不另外安装 SPONGE。后续任务通过 `SPONGE_BIN` 使用刚才编译的引擎。
+完整的平台选择、更新和故障处理见 `docs/SPONGE_INSTALL.md`。源码构建见官方 [Build Guide](https://github.com/SPONGEMM/SPONGE/blob/master/docs/build-guide.md)。
 
 ## 1.5 软件源
 
 仓库已在 `pixi.toml` 中设置：
 
 ```toml
-channels = [
-  "conda-forge",
-]
+channels = ["conda-forge"]
 
 [pypi-options]
 index-url = "https://pypi.org/simple"
 ```
 
-Linux、macOS 和 Windows 均可使用 `conda.spongemm.cn` 提供的 Pixi 安装脚本。教程仓库的 Conda 依赖使用 conda-forge，Xponge 使用官方 PyPI；不要为 `pip` 或 PyPI 设置国内镜像。SPONGE 源码仓库自身的依赖定义以其 `pixi.toml` 为准。
+Linux、macOS 和 Windows 均可使用 `conda.spongemm.cn` 提供的 Pixi 安装脚本和 SPONGE Conda 包。教程仓库的 Python Conda 依赖使用 conda-forge，Xponge 使用官方 PyPI；不要为 `pip` 或 PyPI 设置国内镜像。
 
 ## 1.6 检查环境
 
-设置 `SPONGE_BIN` 后运行：
+运行：
 
 ```bash
 pixi run check-env
@@ -355,7 +310,7 @@ restart = 1000
 pixi run ala12-extended
 ```
 
-该任务会构建 10 Å 水盒，并给每阶段设置 1800 s 超时。运行前必须按第一部分设置 `SPONGE_BIN`。
+该任务会构建 10 Å 水盒，并给每阶段设置 1800 s 超时。SPONGE 由第一部分安装的 Conda 包提供。
 
 每个阶段实际执行：
 

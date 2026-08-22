@@ -55,12 +55,17 @@ def main() -> int:
     probe = None
     if sponge:
         completed = subprocess.run(
-            [str(sponge), "--help"], check=False, capture_output=True, text=True
+            [str(sponge), "-v"], check=False, capture_output=True, text=True
         )
-        started = completed.returncode != 127 and "SPONGE" in completed.stdout
+        started = completed.returncode == 0 and "SPONGE" in completed.stdout
+        version_line = next(
+            (line for line in completed.stdout.splitlines() if line.startswith("v")),
+            None,
+        )
         probe = {
             "returncode": completed.returncode,
             "started": started,
+            "version": version_line,
             "stdout_head": completed.stdout.splitlines()[:3],
             "stderr_head": completed.stderr.splitlines()[:3],
         }

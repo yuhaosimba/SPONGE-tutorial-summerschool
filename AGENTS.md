@@ -31,6 +31,6 @@
 - 图注写清体系、力场、环境、时长和数据来源。
 - 对未收敛结果只陈述已观察到的现象和缺少的验证。
 - 面向学员的文档不写本机绝对路径。仓库文件使用相对路径，外部程序使用变量或占位路径。
-- SPONGE 从官方源码仓库构建。推荐 GPU；没有可用 GPU 时构建 CPU 版本，后续实验不重复编写两套步骤。
-- Windows 环境使用 PowerShell，不依赖 WSL。
+- SPONGE 默认安装官方预编译 Conda 包。推荐 GPU；没有可用 GPU 时安装 CPU 包，后续实验不重复编写两套步骤。源码构建只作为开发或不支持平台的备用路径。
+- Windows 环境使用 CMD，不依赖 WSL。
 - Linux、macOS 和 Windows 的 Pixi 安装脚本可使用 `conda.spongemm.cn`。PyPI 保持官方源。
