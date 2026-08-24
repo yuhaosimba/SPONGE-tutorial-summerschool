@@ -1,0 +1,13 @@
+{
+  "energy_type": "0 K classical static potential energy; quantum zero-point vibrational energy is not included",
+  "bulk_cohesive_energy_eV_atom": -4.649950966349904,
+  "published_EDIP_bulk_cohesive_energy_eV_atom": -4.65,
+  "vacancy_formation_unrelaxed_eV": 3.4652075016785933,
+  "published_EDIP_vacancy_formation_unrelaxed_eV": 3.47,
+  "vacancy_relaxation_eV": 0.23590072708167265,
+  "published_EDIP_vacancy_relaxation_eV": 0.25,
+  "vacancy_formation_relaxed_eV": 3.2293067745969206,
+  "published_EDIP_vacancy_formation_relaxed_eV": 3.22,
+  "raw_vacancy_minus_bulk_eV": 7.879257740946769,
+  "bulk_chemical_potential_eV": -4.649950966349904
+}

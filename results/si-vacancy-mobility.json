@@ -1,0 +1,61 @@
+{
+  "method": {
+    "ensemble": "NVT",
+    "box_length_A": 16.29,
+    "equilibration_ps": 20.0,
+    "production_ps": 500.0,
+    "note": "D_v is a point-defect diffusivity, not the equilibrium silicon self-diffusion coefficient"
+  },
+  "temperatures": {
+    "1200": {
+      "frames": 5000,
+      "duration_ps": 500.0,
+      "jump_count": 248,
+      "mean_jump_distance_A": 2.3692630767632155,
+      "MSD_diffusion_cm2_s": 1.7430789624725954e-05,
+      "diffusion_block_mean_cm2_s": 2.0201756055390588e-05,
+      "diffusion_block_se_cm2_s": 4.373104841201896e-06,
+      "uncorrelated_jump_diffusion_cm2_s": 4.662300226776257e-05,
+      "mobility_D_over_kBT_cm2_per_eV_s": 0.0001685632617303894,
+      "fit_status": "fit"
+    },
+    "1350": {
+      "frames": 5000,
+      "duration_ps": 500.0,
+      "jump_count": 369,
+      "mean_jump_distance_A": 2.3754596136136445,
+      "MSD_diffusion_cm2_s": 3.950032824028045e-05,
+      "diffusion_block_mean_cm2_s": 3.1701919099329013e-05,
+      "diffusion_block_se_cm2_s": 8.13493675791391e-06,
+      "uncorrelated_jump_diffusion_cm2_s": 6.984236507766999e-05,
+      "mobility_D_over_kBT_cm2_per_eV_s": 0.00033954242583646914,
+      "fit_status": "fit"
+    },
+    "1500": {
+      "frames": 5000,
+      "duration_ps": 500.0,
+      "jump_count": 499,
+      "mean_jump_distance_A": 2.409257153581968,
+      "MSD_diffusion_cm2_s": 5.21389550593946e-05,
+      "diffusion_block_mean_cm2_s": 4.8157321462476775e-05,
+      "diffusion_block_se_cm2_s": 6.795699574502022e-06,
+      "uncorrelated_jump_diffusion_cm2_s": 9.797587863327436e-05,
+      "mobility_D_over_kBT_cm2_per_eV_s": 0.0004033649658904155,
+      "fit_status": "fit"
+    },
+    "1800": {
+      "frames": 5000,
+      "finite_frames": 3530,
+      "duration_ps": 500.0,
+      "jump_count": null,
+      "mean_jump_distance_A": null,
+      "MSD_diffusion_cm2_s": null,
+      "uncorrelated_jump_diffusion_cm2_s": null,
+      "mobility_D_over_kBT_cm2_per_eV_s": null,
+      "fit_status": "invalid: non-finite trajectory coordinates"
+    }
+  },
+  "arrhenius_migration_energy_eV": 0.5744929693686597,
+  "arrhenius_prefactor_cm2_s": 0.004796359383889717,
+  "fit_caveat": "single trajectory per temperature; repeat independent seeds before quantitative use"
+}

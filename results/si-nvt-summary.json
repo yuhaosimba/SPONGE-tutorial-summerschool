@@ -1,0 +1,44 @@
+{
+  "method": {
+    "ensemble": "NVT",
+    "temperature_schedule": "none",
+    "first_shell_cutoff_A": 2.8,
+    "vacancy_assignment": "one-to-one Wigner-Seitz assignment using linear_sum_assignment",
+    "diffusion_fit_rule": "reported only with at least 10 detected vacancy hops"
+  },
+  "static_vacancy_formation_eV": 3.2293067745969206,
+  "static_unrelaxed_vacancy_formation_eV": 3.4652075016785933,
+  "static_vacancy_relaxation_eV": 0.23590072708167265,
+  "bulk_cohesive_energy_eV_atom": -4.649950966349904,
+  "raw_vacancy_minus_bulk_eV": 7.879257740946769,
+  "bulk_chemical_potential_eV": -4.649950966349904,
+  "published_EDIP_vacancy_formation_eV": 3.22,
+  "vacancy_dynamics": {
+    "300": {
+      "jump_count": 0,
+      "residence_time_ps": 100.0,
+      "diffusion_cm2_s": null,
+      "mobility_D_over_kBT_cm2_per_eV_s": null,
+      "fit_status": "insufficient vacancy hops"
+    },
+    "900": {
+      "jump_count": 0,
+      "residence_time_ps": 100.0,
+      "diffusion_cm2_s": null,
+      "mobility_D_over_kBT_cm2_per_eV_s": null,
+      "fit_status": "insufficient vacancy hops"
+    },
+    "1200": {
+      "jump_count": 0,
+      "residence_time_ps": 100.0,
+      "diffusion_cm2_s": null,
+      "mobility_D_over_kBT_cm2_per_eV_s": null,
+      "fit_status": "insufficient vacancy hops"
+    }
+  },
+  "experimental_lattice_parameter_A": {
+    "300": 5.431092,
+    "900": 5.44313,
+    "1200": 5.450121
+  }
+}

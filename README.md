@@ -93,6 +93,8 @@ tests/        仓库和结果验收
 
 分析代码见 `scripts/analysis.py`、`scripts/plot_extended_results.py` 和 `scripts/run_umbrella_windows.py`。逐步讲解见 `notebooks/04_analysis_and_comparison.ipynb` 及讲义的 2.10、3.6 节。
 
+晶体扩展实验见 `docs/SI_NVT_STUDY.md`。该实验使用 EDIP 硅比较完整晶体与单空位体系的 NVT 热力学、局域结构和空位动力学。
+
 ## 查看实测曲线
 
 ```bash
