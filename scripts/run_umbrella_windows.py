@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate periodic psi windows, run SPONGE, and call Xponge WHAM."""
+"""Generate periodic psi windows and run SPONGE."""
 
 from __future__ import annotations
 
@@ -14,27 +14,14 @@ from pathlib import Path
 import numpy as np
 
 try:
-    from .analysis import (
-        VACUUM_BOX,
-        dihedral_series,
-        histogram_overlap,
-        load_sponge_universe,
-    )
     from .run_utils import add_stream_output_argument, run_command
 except ImportError:
-    from analysis import (
-        VACUUM_BOX,
-        dihedral_series,
-        histogram_overlap,
-        load_sponge_universe,
-    )
     from run_utils import add_stream_output_argument, run_command
 
 
 ROOT = Path(__file__).resolve().parents[1]
 TOPOLOGY = ROOT / "data/generated/alad"
 INPUTS = ROOT / "inputs/alad"
-PSI_ATOMS = (6, 8, 14, 16)
 PROFILES = ("teaching", "production")
 
 
@@ -85,7 +72,6 @@ def main() -> int:
     if run_root.exists():
         shutil.rmtree(run_root)
     run_root.mkdir(parents=True)
-    samples = []
     results = []
 
     for index, center in enumerate(centers):
@@ -112,48 +98,13 @@ def main() -> int:
             env=run_environment,
         )
         passed = completed.returncode == 0 and (case_dir / "mdcrd.dat").exists()
-        if passed:
-            universe = load_sponge_universe(
-                case_dir / "ALAD_mass.txt", case_dir / "mdcrd.dat", VACUUM_BOX
-            )
-            psi = dihedral_series(universe, PSI_ATOMS)
-            burn_in = int(0.2 * psi.size)
-            samples.append(psi[burn_in:])
-            np.savetxt(case_dir / "psi-from-trajectory.txt", psi)
         results.append({
             "window": index, "center": float(center), "seed": 2026 + index,
             "passed": passed,
             "wall_seconds": round(time.monotonic() - started, 4),
-            "frames": int(samples[-1].size) if passed else 0,
         })
 
-    execution_passed = len(samples) == window_count and all(item["passed"] for item in results)
-    analysis = {}
-    if execution_passed:
-        from Xponge.analysis.wham import WHAM
-
-        cvs = np.asarray(samples)
-        edges = np.linspace(-np.pi, np.pi, 73)
-        overlaps = [
-            histogram_overlap(cvs[i], cvs[(i + 1) % window_count], edges)
-            for i in range(window_count)
-        ]
-        wham = WHAM(edges, 300.0, weight, centers, period=2 * np.pi)
-        wham.cvs = cvs
-        wham.sampling_steps = cvs.shape[1]
-        with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
-            x, free_energy, f_record = wham.main()
-        np.savetxt(
-            run_root / "wham.dat", np.column_stack([x, free_energy]),
-            header="psi_rad free_energy_kcal_mol",
-        )
-        analysis = {
-            "trajectory_cv_source": "mdcrd.dat; PSI independently recomputed",
-            "adjacent_histogram_overlap": overlaps,
-            "wham_finite_fraction": float(np.isfinite(free_energy).mean()),
-            "scientifically_converged": False,
-            "note": "Check window overlap, time blocks, and independent repeats before interpreting the PMF.",
-        }
+    execution_passed = len(results) == window_count and all(item["passed"] for item in results)
 
     report = {
         "profile": args.profile,
@@ -164,7 +115,6 @@ def main() -> int:
         "omp_threads": args.omp_threads,
         "execution_passed": execution_passed,
         "windows": results,
-        "analysis": analysis,
     }
     (run_root / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))

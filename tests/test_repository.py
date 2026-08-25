@@ -40,7 +40,11 @@ def test_required_tutorial_files_exist():
         "results/figures/ala12_production_thermodynamics.png",
         "results/figures/alad_production_sampling_comparison.png",
         "results/figures/alad_teaching_sampling_comparison.png",
-        "results/figures/alad_metad_potential_surface.png",
+        "results/figures/alad_production_metad_surface.png",
+        "scripts/analyze_ala12.py",
+        "scripts/analyze_alad.py",
+        "scripts/analyze_umbrella.py",
+        "scripts/compare_alad.py",
         "inputs/alad/cv-normal.toml",
         "inputs/alad/cv-meta.toml",
         "inputs/ala12/teaching/02_npt.spg.toml",
@@ -74,7 +78,7 @@ def test_production_reports_when_present():
     if umbrella.exists():
         report = json.loads(umbrella.read_text())
         assert report["execution_passed"] is True
-        assert report["analysis"]["scientifically_converged"] is False
+        assert "analysis" not in report
 
 
 def test_all_committed_toml_files_parse():
@@ -99,6 +103,20 @@ def test_only_teaching_and_production_profiles_are_exposed():
         "umbrella-teaching",
         "umbrella-production",
     }
+    analysis_tasks = {
+        name for name in task_names
+        if name.startswith(("analyze-", "compare-"))
+    }
+    assert analysis_tasks == {
+        "analyze-ala12-teaching",
+        "analyze-ala12-production",
+        "analyze-alad-teaching",
+        "analyze-alad-production",
+        "analyze-umbrella-teaching",
+        "analyze-umbrella-production",
+        "compare-alad-teaching",
+        "compare-alad-production",
+    }
     assert not (ROOT / "configs").exists()
     profile_dirs = {
         path.name for path in (ROOT / "inputs/ala12").iterdir() if path.is_dir()
@@ -106,11 +124,19 @@ def test_only_teaching_and_production_profiles_are_exposed():
     assert profile_dirs == {"teaching", "production"}
 
 
+def test_simulation_runners_do_not_perform_analysis():
+    alad_runner = (ROOT / "scripts/run_alad_sampling.py").read_text()
+    umbrella_runner = (ROOT / "scripts/run_umbrella_windows.py").read_text()
+    assert "dihedral_series" not in alad_runner
+    assert "phi-psi-from-trajectory" not in alad_runner
+    assert "Xponge.analysis.wham" not in umbrella_runner
+    assert "wham.dat" not in umbrella_runner
+
+
 def test_binary_conda_install_is_the_documented_default():
     learner_docs = [
         ROOT / "README.md",
         ROOT / "LECTURE_NOTES.md",
-        ROOT / "docs/SPONGE_INSTALL.md",
     ]
     for path in learner_docs:
         text = path.read_text(encoding="utf-8")
@@ -118,9 +144,7 @@ def test_binary_conda_install_is_the_documented_default():
         assert "sponge-cuda13" in text
         assert "sponge-cuda12" in text
         assert "sponge-cpu" in text
-    install_guide = learner_docs[-1].read_text(encoding="utf-8")
-    assert "普通上机不需要克隆和编译 SPONGE 源码" in install_guide
-    assert "SPONGE -v" in install_guide
+        assert "SPONGE -v" in text
 
 
 def test_mdin_constraints_use_grouped_toml_layout():

@@ -30,9 +30,14 @@ umbrella-teaching = { cmd = "python scripts/run_umbrella_windows.py --profile te
 ala12-production = { cmd = "python scripts/run_ala12_protocol.py --profile production", depends-on = ["build-systems"] }
 alad-production = { cmd = "python scripts/run_alad_sampling.py --profile production", depends-on = ["build-systems"], env = { OMP_NUM_THREADS = "1" } }
 umbrella-production = { cmd = "python scripts/run_umbrella_windows.py --profile production --omp-threads 1", depends-on = ["build-systems"] }
-plot-production = "python scripts/plot_production_results.py"
-plot-teaching = "python scripts/plot_teaching_results.py"
-plot-metad-surface = "python scripts/plot_metad_surface.py"
+analyze-ala12-teaching = "python scripts/analyze_ala12.py --profile teaching"
+analyze-ala12-production = "python scripts/analyze_ala12.py --profile production"
+analyze-alad-teaching = "python scripts/analyze_alad.py --profile teaching"
+analyze-alad-production = "python scripts/analyze_alad.py --profile production"
+analyze-umbrella-teaching = "python scripts/analyze_umbrella.py --profile teaching"
+analyze-umbrella-production = "python scripts/analyze_umbrella.py --profile production"
+compare-alad-teaching = "python scripts/compare_alad.py --profile teaching"
+compare-alad-production = "python scripts/compare_alad.py --profile production"
 si-nvt-run = "python extensions/si_edip/scripts/run_si_nvt_study.py"
 si-nvt-analysis = "python extensions/si_edip/scripts/analyze_si_nvt_study.py"
 si-vacancy-mobility-run = "python extensions/si_edip/scripts/run_si_nvt_study.py --systems vacancy --temperatures 1200 1350 1500 --equil-ps 20 --production-ps 500 --output runs/si-vacancy-mobility"

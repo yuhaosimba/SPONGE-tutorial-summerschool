@@ -11,13 +11,9 @@ import time
 import tomllib
 from pathlib import Path
 
-import numpy as np
-
 try:
-    from .analysis import VACUUM_BOX, dihedral_series, load_sponge_universe
     from .run_utils import add_stream_output_argument, run_command
 except ImportError:
-    from analysis import VACUUM_BOX, dihedral_series, load_sponge_universe
     from run_utils import add_stream_output_argument, run_command
 
 
@@ -68,19 +64,6 @@ def run_case(
         "stdout_tail": completed.stdout_tail,
         "stderr_tail": completed.stderr_tail,
     }
-    if passed:
-        universe = load_sponge_universe(
-            case_dir / "ALAD_mass.txt", case_dir / "mdcrd.dat", VACUUM_BOX
-        )
-        phi = dihedral_series(universe, (4, 6, 8, 14))
-        psi = dihedral_series(universe, (6, 8, 14, 16))
-        np.savetxt(
-            case_dir / "phi-psi-from-trajectory.txt",
-            np.column_stack([phi, psi]), header="phi_rad psi_rad",
-        )
-        result["frames"] = int(phi.size)
-        result["phi_range"] = [float(phi.min()), float(phi.max())]
-        result["psi_range"] = [float(psi.min()), float(psi.max())]
     return result
 
 

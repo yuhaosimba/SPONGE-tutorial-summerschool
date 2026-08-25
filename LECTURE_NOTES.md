@@ -14,18 +14,24 @@
 | 环境检查 | SPONGE、Xponge 1.7.1、绘图环境 | `pixi run check-env` | 环境检查报告 |
 | 构建体系 | Ala12 显式水；真空丙氨酸二肽 | `pixi run build-systems` | `data/generated/` |
 | Ala12 平衡 | 5000 步最小化；50 ps NVT；100 ps NPT | `pixi run ala12-teaching` | 温度、势能、密度和压力 |
+| Ala12 分析 | teaching 轨迹 | `pixi run analyze-ala12-teaching` | 热力学图和 JSON 摘要 |
 | 二肽采样 | 100 ps 公共平衡；200 ps Normal MD；200 ps MetaD | `pixi run alad-teaching` | φ/ψ 采样和 MetaD 偏置 |
-| Umbrella/WHAM | 24 × 50 ps | `pixi run umbrella-teaching` | 窗口分布、重叠和一维 PMF |
-| 作图 | teaching 结果 | `pixi run plot-teaching` | `results/figures/alad_teaching_sampling_comparison.png` |
+| 二肽分析 | Normal MD、MetaD | `pixi run analyze-alad-teaching` | 采样分布和 MetaD 面 |
+| Umbrella | 24 × 50 ps | `pixi run umbrella-teaching` | 24 个窗口轨迹 |
+| Umbrella/WHAM 分析 | teaching 窗口 | `pixi run analyze-umbrella-teaching` | 窗口重叠和一维 PMF |
+| 方法比较 | 三个分析结果 | `pixi run compare-alad-teaching` | `results/figures/alad_teaching_sampling_comparison.png` |
 
 课堂只运行 `teaching` 短模拟。感兴趣的同学可在课后完成 `production` 实际全量模拟，并检查结果对模拟长度的依赖：
 
 | 内容 | 课后参数 | 命令 | 检查项 |
 |---|---|---|---|
 | Ala12 全量平衡 | 50 ps NVT；500 ps NPT | `pixi run ala12-production` | 分块温度、密度、势能和压力 |
+| Ala12 分析 | production 轨迹 | `pixi run analyze-ala12-production` | 热力学图和 JSON 摘要 |
 | 二肽全量轨迹 | 2 ns Normal MD；2 ns MetaD | `pixi run alad-production` | φ/ψ 覆盖、跨区事件和分块差异 |
+| 二肽分析 | production Normal MD、MetaD | `pixi run analyze-alad-production` | 采样分布和 MetaD 面 |
 | Umbrella 全量窗口 | 24 × 500 ps | `pixi run umbrella-production` | 相邻窗口重叠、分块 PMF |
-| 全量结果作图 | production 结果 | `pixi run plot-production` | teaching/production 图形差异 |
+| Umbrella/WHAM 分析 | production 窗口 | `pixi run analyze-umbrella-production` | 重叠和 PMF |
+| 全量结果比较 | 三个分析结果 | `pixi run compare-alad-production` | teaching/production 图形差异 |
 
 课后报告应说明平衡区间、丢弃帧、窗口重叠和分块结果。可增加独立随机种子。`production` 表示本教程的实际全量参数，不自动代表折叠或自由能已经收敛。
 
@@ -126,7 +132,7 @@ pixi run check-env
 
 教程 Pixi 环境安装 Xponge 1.7.1、Python 和绘图工具。SPONGE 已由全局 Pixi 环境暴露到 PATH，后续任务直接执行 `SPONGE`，无需设置 `SPONGE_BIN`。
 
-完整的平台选择、更新和故障处理见 `docs/SPONGE_INSTALL.md`。源码构建见官方 [Build Guide](https://github.com/SPONGEMM/SPONGE/blob/master/docs/build-guide.md)。
+源码构建见官方 [Build Guide](https://github.com/SPONGEMM/SPONGE/blob/master/docs/build-guide.md)。
 
 ## 1.5 软件源
 
@@ -371,6 +377,14 @@ pixi run ala12-production
 
 ## 2.9 热力学曲线
 
+课堂模拟完成后运行：
+
+```bash
+pixi run analyze-ala12-teaching
+```
+
+该任务读取 `runs/ala12-teaching/`，生成 `results/figures/ala12_teaching_thermodynamics.png` 和 `results/ala12-teaching-summary.json`。
+
 仓库包含由 `production` 档生成的热力学图：
 
 ```text
@@ -380,6 +394,12 @@ results/figures/ala12_production_thermodynamics.png
 全量模拟结果：
 
 ![Ala12 NVT 和 NPT 热力学曲线](results/figures/ala12_production_thermodynamics.png)
+
+production 轨迹的分析命令为：
+
+```bash
+pixi run analyze-ala12-production
+```
 
 该图来自 `production` 档的 10 Å TIP3P 水层体系：50 ps NVT 和 500 ps NPT。图中给出温度、势能、密度和压力，不作为折叠平衡结论。
 
@@ -405,7 +425,7 @@ density = npt.density
 pressure = npt.pressure
 ```
 
-`scripts/analysis.py` 在 `MdoutReader` 外封装了一层 DataFrame，供 Matplotlib 绘图脚本使用。本节和 3.6 节展示 Xponge 读取、二面角计算和 WHAM。
+`scripts/analysis.py` 在 `MdoutReader` 外封装了一层 DataFrame。完整作图和分块统计位于 `scripts/analyze_ala12.py`。
 
 ## 2.11 折叠分析
 
@@ -514,7 +534,7 @@ restart = 100000
 
 ## 3.3 Normal MD
 
-Normal MD 不添加偏置。运行器从 `mdcrd.dat` 独立计算 φ/ψ，并保存：
+Normal MD 不添加偏置。`analyze-alad` 从 `mdcrd.dat` 独立计算 φ/ψ，并保存：
 
 ```text
 runs/alad-production/normal-md/phi-psi-from-trajectory.txt
@@ -592,21 +612,25 @@ MetaD 主要输出：
 ```text
 myhill.log                    hill 中心和高度
 Meta_Potential.txt            最终 80×80 累积偏置
-phi-psi-from-trajectory.txt   从轨迹计算的 φ/ψ
+phi-psi-from-trajectory.txt   由 analyze-alad 生成的 φ/ψ
 mdout.txt                     能量、bias 和 CV
 ```
 
-绘制偏置面：
+分析 Normal MD 和 MetaD：
 
 ```bash
-pixi run plot-metad-surface
+pixi run analyze-alad-teaching
 ```
 
 输出：
 
 ```text
-results/figures/alad_metad_potential_surface.png
+results/figures/alad_teaching_sampling.png
+results/figures/alad_teaching_metad_surface.png
+results/alad-teaching-summary.json
 ```
+
+production 使用 `pixi run analyze-alad-production`，MetaD 参考图为 `results/figures/alad_production_metad_surface.png`。
 
 左图为最终累积偏置 `Vbias(φ,ψ)`。右图按
 
@@ -681,66 +705,78 @@ restart = 500000
 
 课堂窗口使用 `inputs/alad/teaching/03_umbrella.spg.toml`，其中 `step_limit = 50000`、输出间隔为 100 步。运行脚本将各窗口种子设置为 `2026 + 窗口编号`。非周期真空计算使用 999 Å sentinel box。
 
-课堂运行 Umbrella 和 Xponge WHAM：
+课堂运行 Umbrella：
 
 ```bash
 pixi run umbrella-teaching
 ```
 
-脚本从 `mdcrd.dat` 计算 ψ，丢弃前 20%，再调用 `Xponge.analysis.wham.WHAM`。
+该任务只运行 SPONGE，不计算二面角或 WHAM。
 
 输出：
 
 ```text
 runs/umbrella-teaching/window-00/ ... window-23/
-runs/umbrella-teaching/wham.dat
 runs/umbrella-teaching/report.json
+```
+
+窗口完成后运行分析：
+
+```bash
+pixi run analyze-umbrella-teaching
+```
+
+分析脚本从 `mdcrd.dat` 计算 φ/ψ，丢弃前 20%，调用 `Xponge.analysis.wham.WHAM`，并生成：
+
+```text
+runs/umbrella-teaching/wham.dat
+results/figures/umbrella_teaching_analysis.png
+results/umbrella-teaching-summary.json
 ```
 
 课后延长每个窗口：
 
 ```bash
 pixi run umbrella-production
+pixi run analyze-umbrella-production
 ```
 
 查看窗口状态和重叠：
 
 ```bash
-pixi run python -c "import json,pathlib; r=json.loads(pathlib.Path('runs/umbrella-teaching/report.json').read_text()); print('execution_passed =',r['execution_passed']); print('windows =',r['window_count']); print('overlap =',r['analysis'].get('adjacent_histogram_overlap')); print('WHAM finite fraction =',r['analysis'].get('wham_finite_fraction'))"
+pixi run python -c "import json,pathlib; r=json.loads(pathlib.Path('results/umbrella-teaching-summary.json').read_text()); print('overlap =',r['umbrella_overlap_min_mean_max']); print('WHAM finite fraction =',r['wham_finite_fraction'])"
 ```
 
 检查相邻窗口、`+π/-π` 首尾窗口和各窗口中心跟随情况。弱重叠区域需要补窗或调整 `w`。
 
 ## 3.6 作图和数据处理
 
-课堂任务完成后运行：
+三个 teaching 分析任务完成后运行：
 
 ```bash
-pixi run plot-teaching
+pixi run compare-alad-teaching
 ```
 
 输出：
 
 ```text
 results/figures/alad_teaching_sampling_comparison.png
-results/teaching-summary.json
 ```
 
 ![丙氨酸二肽教学档的采样、MetaD 诊断面和 WHAM PMF](results/figures/alad_teaching_sampling_comparison.png)
 
 该图使用 200 ps Normal MD、200 ps MetaD 和 24 × 50 ps Umbrella。Normal MD 只覆盖局部构象区；MetaD 扩大了 φ/ψ 覆盖。WHAM 曲线用于课堂演示，不作为收敛 PMF。
 
-课后 production 任务完成后运行：
+三个 production 分析任务完成后运行：
 
 ```bash
-pixi run plot-production
+pixi run compare-alad-production
 ```
 
 输出：
 
 ```text
 results/figures/alad_production_sampling_comparison.png
-results/production-summary.json
 ```
 
 全量模拟结果：
@@ -751,7 +787,7 @@ results/production-summary.json
 
 MetaD 累积偏置及其二维诊断面可单独查看：
 
-![丙氨酸二肽 MetaD 累积偏置和二维诊断面](results/figures/alad_metad_potential_surface.png)
+![丙氨酸二肽 MetaD 累积偏置和二维诊断面](results/figures/alad_production_metad_surface.png)
 
 以上结果来自 2 ns Normal MD、2 ns 标准 MetaD 和 24 × 500 ps Umbrella。`-Vbias` 尚未重加权，只作为当前采样长度下的诊断面；WHAM 曲线也需要通过延长窗口、分块和独立重复检查收敛。
 
@@ -810,7 +846,7 @@ x, free_energy, f_record = wham.main()
 np.savetxt("wham.dat", np.column_stack([x, free_energy]))
 ```
 
-完整实现位于 `scripts/run_umbrella_windows.py`。该脚本通过 Xponge 的 MDAnalysis reader 读取轨迹、计算 ψ，再把各窗口样本交给 Xponge WHAM。
+完整实现位于 `scripts/analyze_umbrella.py`。该脚本通过 Xponge 的 MDAnalysis reader 读取轨迹、计算 ψ，再把各窗口样本交给 Xponge WHAM。`scripts/run_umbrella_windows.py` 只负责运行窗口。
 
 当前 MetaD 为二维 φ/ψ，Umbrella PMF 为一维 ψ。数值比较前，需要把重加权后的 MetaD 分布边缘化到 ψ。
 
