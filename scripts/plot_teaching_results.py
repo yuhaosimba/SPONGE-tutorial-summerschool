@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from plot_reference_results import plot_alad
+from plot_production_results import plot_alad
 
 
 ROOT = Path(__file__).resolve().parents[1]

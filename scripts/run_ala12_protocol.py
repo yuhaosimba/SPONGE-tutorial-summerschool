@@ -6,10 +6,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import re
 import shutil
 import time
-import tomllib
 from pathlib import Path
 
 try:
@@ -20,11 +18,11 @@ except ImportError:
 
 ROOT = Path(__file__).resolve().parents[1]
 TOPOLOGY = ROOT / "data/generated/ala12"
+INPUTS = ROOT / "inputs/ala12"
 STAGES_BY_PROFILE = {
     "teaching": ("00_minimize", "01_nvt_heat", "02_npt"),
-    "reference": ("00_minimize", "01_nvt_heat", "02_npt"),
+    "production": ("00_minimize", "01_nvt_heat", "02_npt"),
 }
-REFERENCE_OVERRIDES = ROOT / "configs/ala12/reference-overrides.toml"
 
 
 def resolve_sponge(value: str | None) -> Path:
@@ -41,16 +39,8 @@ def copy_topology(destination: Path) -> None:
 
 
 def write_stage_config(profile: str, stage: str, destination: Path) -> None:
-    source = ROOT / "configs" / "ala12" / "teaching" / f"{stage}.spg.toml"
-    text = source.read_text(encoding="utf-8")
-    if profile == "reference":
-        overrides = tomllib.loads(REFERENCE_OVERRIDES.read_text(encoding="utf-8"))
-        for key, value in overrides.get(stage, {}).items():
-            pattern = rf"(?m)^{re.escape(key)}\s*=.*$"
-            text, count = re.subn(pattern, f"{key} = {value}", text)
-            if count != 1:
-                raise ValueError(f"cannot apply {stage}.{key} reference override")
-    destination.write_text(text, encoding="utf-8")
+    source = INPUTS / profile / f"{stage}.spg.toml"
+    shutil.copy2(source, destination)
 
 
 def main() -> int:
@@ -59,7 +49,6 @@ def main() -> int:
         "--profile", choices=tuple(STAGES_BY_PROFILE), default="teaching"
     )
     parser.add_argument("--sponge")
-    parser.add_argument("--timeout", type=int, default=300)
     add_stream_output_argument(parser)
     args = parser.parse_args()
     if not TOPOLOGY.exists():
@@ -89,7 +78,6 @@ def main() -> int:
         completed = run_command(
             [str(sponge), "-mdin", "mdin.spg.toml"],
             cwd=case_dir,
-            timeout=args.timeout,
             stream_output=args.stream_output,
             tail_lines=6,
         )

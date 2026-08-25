@@ -1,0 +1,27 @@
+md_name = "EDIP Si {system} {temperature} K {stage}"
+mode = "nvt"
+pbc = true
+step_limit = {steps}
+dt = {dt:.7f}
+cutoff = 3.122
+skin = 0.4
+default_in_file_prefix = "{system}"
+coordinate_in_file = "start_coordinate.txt"
+velocity_in_file = "start_velocity.txt"
+target_temperature = {temperature:.1f}
+print_pressure = true
+print_zeroth_frame = true
+
+[thermostat]
+mode = "middle_langevin"
+tau = 0.1
+seed = {seed}
+
+[neighbor_list]
+refresh_interval = 20
+
+[write.interval]
+information = {interval}
+mdout = {interval}
+trajectory = {interval}
+restart = {steps}

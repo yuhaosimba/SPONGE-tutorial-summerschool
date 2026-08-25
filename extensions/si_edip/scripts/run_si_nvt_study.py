@@ -17,6 +17,7 @@ import Xponge.forcefield.edip.si  # noqa: F401 - register Si and EDIP parameters
 
 
 ROOT = Path(__file__).resolve().parents[3]
+INPUTS = ROOT / "extensions/si_edip/inputs"
 LATTICE_CONSTANT = 5.43
 NCELL = 3
 
@@ -75,26 +76,8 @@ def copy_topology(topology_root: Path, system: str, destination: Path) -> None:
 
 
 def minimization_mdin(system: str, steps: int) -> str:
-    return f'''md_name = "EDIP Si {system} minimization"
-mode = "minimization"
-step_limit = {steps}
-default_in_file_prefix = "{system}"
-cutoff = 3.122
-skin = 0.4
-print_zeroth_frame = true
-
-[minimization]
-dynamic_dt = 1
-max_move = 0.02
-beta1 = 0.9
-epsilon = 1e-4
-
-[write.interval]
-information = {steps}
-mdout = 50
-trajectory = {steps}
-restart = {steps}
-'''
+    template = (INPUTS / "minimization.mdin").read_text(encoding="utf-8")
+    return template.format(system=system, steps=steps)
 
 
 def nvt_mdin(
@@ -106,37 +89,19 @@ def nvt_mdin(
     interval: int,
     seed: int,
 ) -> str:
-    return f'''md_name = "EDIP Si {system} {temperature} K {stage}"
-mode = "nvt"
-pbc = true
-step_limit = {steps}
-dt = {dt:.7f}
-cutoff = 3.122
-skin = 0.4
-default_in_file_prefix = "{system}"
-coordinate_in_file = "start_coordinate.txt"
-velocity_in_file = "start_velocity.txt"
-target_temperature = {float(temperature):.1f}
-print_pressure = true
-print_zeroth_frame = true
-
-[thermostat]
-mode = "middle_langevin"
-tau = 0.1
-seed = {seed}
-
-[neighbor_list]
-refresh_interval = 20
-
-[write.interval]
-information = {interval}
-mdout = {interval}
-trajectory = {interval}
-restart = {steps}
-'''
+    template = (INPUTS / "nvt.mdin").read_text(encoding="utf-8")
+    return template.format(
+        system=system,
+        stage=stage,
+        temperature=float(temperature),
+        steps=steps,
+        dt=dt,
+        interval=interval,
+        seed=seed,
+    )
 
 
-def execute(sponge: Path, case: Path, mdin: str, timeout: int) -> dict:
+def execute(sponge: Path, case: Path, mdin: str) -> dict:
     (case / "mdin.spg.toml").write_text(mdin)
     started = time.monotonic()
     completed = subprocess.run(
@@ -145,7 +110,6 @@ def execute(sponge: Path, case: Path, mdin: str, timeout: int) -> dict:
         capture_output=True,
         text=True,
         check=False,
-        timeout=timeout,
     )
     (case / "sponge.stdout.txt").write_text(completed.stdout)
     (case / "sponge.stderr.txt").write_text(completed.stderr)
@@ -187,7 +151,6 @@ def main() -> int:
     parser.add_argument("--frame-ps", type=float, default=0.1)
     parser.add_argument("--minimize-steps", type=int, default=1000)
     parser.add_argument("--sponge")
-    parser.add_argument("--timeout", type=int, default=1800)
     parser.add_argument("--output", type=Path, default=ROOT / "runs/si-nvt")
     parser.add_argument("--keep", action="store_true")
     args = parser.parse_args()
@@ -212,7 +175,7 @@ def main() -> int:
     for system in args.systems:
         case = output / "minimized" / system
         copy_topology(topology_root, system, case)
-        result = execute(sponge, case, minimization_mdin(system, args.minimize_steps), args.timeout)
+        result = execute(sponge, case, minimization_mdin(system, args.minimize_steps))
         records.append(result)
         if not result["passed"]:
             break
@@ -229,7 +192,6 @@ def main() -> int:
                     sponge,
                     equil,
                     nvt_mdin(system, "equilibration", temperature, equil_steps, args.dt_ps, interval, seed),
-                    args.timeout,
                 )
                 records.append(result)
                 if not result["passed"]:
@@ -242,7 +204,6 @@ def main() -> int:
                     sponge,
                     production,
                     nvt_mdin(system, "production", temperature, production_steps, args.dt_ps, interval, seed + 100_000),
-                    args.timeout,
                 )
                 records.append(result)
 

@@ -1,0 +1,19 @@
+md_name = "EDIP Si {system} minimization"
+mode = "minimization"
+step_limit = {steps}
+default_in_file_prefix = "{system}"
+cutoff = 3.122
+skin = 0.4
+print_zeroth_frame = true
+
+[minimization]
+dynamic_dt = 1
+max_move = 0.02
+beta1 = 0.9
+epsilon = 1e-4
+
+[write.interval]
+information = {steps}
+mdout = 50
+trajectory = {steps}
+restart = {steps}

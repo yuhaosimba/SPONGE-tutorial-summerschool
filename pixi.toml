@@ -24,13 +24,13 @@ index-url = "https://pypi.org/simple"
 [tasks]
 check-env = "python scripts/check_environment.py"
 build-systems = "python scripts/build_systems.py"
-ala12-teaching = { cmd = "python scripts/run_ala12_protocol.py --profile teaching --timeout 1800", depends-on = ["build-systems"] }
+ala12-teaching = { cmd = "python scripts/run_ala12_protocol.py --profile teaching", depends-on = ["build-systems"] }
 alad-teaching = { cmd = "python scripts/run_alad_sampling.py --profile teaching", depends-on = ["build-systems"], env = { OMP_NUM_THREADS = "1" } }
 umbrella-teaching = { cmd = "python scripts/run_umbrella_windows.py --profile teaching --omp-threads 1", depends-on = ["build-systems"] }
-ala12-reference = { cmd = "python scripts/run_ala12_protocol.py --profile reference --timeout 1800", depends-on = ["build-systems"] }
-alad-reference = { cmd = "python scripts/run_alad_sampling.py --profile reference", depends-on = ["build-systems"], env = { OMP_NUM_THREADS = "1" } }
-umbrella-reference = { cmd = "python scripts/run_umbrella_windows.py --profile reference --omp-threads 1", depends-on = ["build-systems"] }
-plot-reference = "python scripts/plot_reference_results.py"
+ala12-production = { cmd = "python scripts/run_ala12_protocol.py --profile production", depends-on = ["build-systems"] }
+alad-production = { cmd = "python scripts/run_alad_sampling.py --profile production", depends-on = ["build-systems"], env = { OMP_NUM_THREADS = "1" } }
+umbrella-production = { cmd = "python scripts/run_umbrella_windows.py --profile production --omp-threads 1", depends-on = ["build-systems"] }
+plot-production = "python scripts/plot_production_results.py"
 plot-teaching = "python scripts/plot_teaching_results.py"
 plot-metad-surface = "python scripts/plot_metad_surface.py"
 si-nvt-run = "python extensions/si_edip/scripts/run_si_nvt_study.py"

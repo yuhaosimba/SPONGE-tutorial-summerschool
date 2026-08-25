@@ -22,13 +22,13 @@ pixi run umbrella-teaching
 pixi run plot-teaching
 ```
 
-课后运行延长参数并比较采样与收敛性：
+感兴趣的同学可在课后运行实际全量模拟，并比较采样与收敛性：
 
 ```bash
-pixi run ala12-reference
-pixi run alad-reference
-pixi run umbrella-reference
-pixi run plot-reference
+pixi run ala12-production
+pixi run alad-production
+pixi run umbrella-production
+pixi run plot-production
 ```
 
 具体参数、输出和检查项见讲义“课程安排”。
@@ -103,19 +103,21 @@ Linux、macOS 和 Windows 均可从 `conda.spongemm.cn` 安装 Pixi 和 SPONGE C
 
 - `pixi run check-env` 检查 SPONGE、Xponge 和分析环境。
 - `pixi run validate-all` 检查环境、配置、讲义和分析代码。
-- 实际模拟分为 `teaching` 和 `reference` 两档。
+- 模拟分为课堂短模拟 `teaching` 和实际全量模拟 `production` 两档。
 
 ## 仓库结构
 
 ```text
-configs/      SPONGE 输入配置
+inputs/       各任务实际使用的 SPONGE mdin 和 CV 输入
 docs/         版本、科学性与运行说明
 scripts/      建模、运行和分析脚本
 tests/        仓库和结果验收
 extensions/   独立拓展实验
 ```
 
-分析代码见 `scripts/analysis.py`、`scripts/plot_reference_results.py` 和 `scripts/run_umbrella_windows.py`。逐步讲解见讲义的 2.10、3.6 节。
+核心任务的完整 `mdin` 位于 `inputs/<体系>/<档位>/`。运行脚本只选择并复制对应文件，实际使用的副本保存在 `runs/<任务>/mdin.spg.toml`。Si 温度扫描的输入模板位于 `extensions/si_edip/inputs/`。
+
+分析代码见 `scripts/analysis.py`、`scripts/plot_production_results.py` 和 `scripts/run_umbrella_windows.py`。逐步讲解见讲义的 2.10、3.6 节。
 
 晶体扩展实验见 `extensions/si_edip/README.md`。该实验使用 EDIP 硅比较完整晶体与单空位体系的 NVT 热力学、局域结构和空位动力学。
 
@@ -134,19 +136,19 @@ pixi run plot-teaching
 
 Ala12 课堂任务使用 50 ps NVT 和 100 ps NPT。二肽课堂任务使用 200 ps Normal MD、200 ps MetaD 和 24 × 50 ps Umbrella。
 
-`reference` 用于重新生成仓库参考结果：
+`production` 是实际全量模拟，留作感兴趣同学的课后作业：
 
 ```bash
-pixi run ala12-reference
-pixi run alad-reference
-pixi run umbrella-reference
-pixi run plot-reference
+pixi run ala12-production
+pixi run alad-production
+pixi run umbrella-production
+pixi run plot-production
 ```
 
-仓库中的 Ala12 参考图使用相同的 10 Å 水盒、50 ps NVT 和 250000 步（500 ps）NPT。ALAD 参考图使用 2 ns normal MD、2 ns 标准二维 MetaD，以及 24 × 500 ps 周期 Umbrella。
+仓库中的 Ala12 production 图使用相同的 10 Å 水盒、50 ps NVT 和 250000 步（500 ps）NPT。ALAD production 图使用 2 ns normal MD、2 ns 标准二维 MetaD，以及 24 × 500 ps 周期 Umbrella。
 
-![Ala12 NVT 和 NPT 热力学曲线](results/figures/ala12_reference_thermodynamics.png)
+![Ala12 NVT 和 NPT 热力学曲线](results/figures/ala12_production_thermodynamics.png)
 
-![丙氨酸二肽采样、MetaD 二维面和 WHAM PMF](results/figures/alad_reference_sampling_comparison.png)
+![丙氨酸二肽采样、MetaD 二维面和 WHAM PMF](results/figures/alad_production_sampling_comparison.png)
 
-图片由 `pixi run plot-reference` 生成。两处 MetaD `-Vbias` 图使用相同的 `magma` 色标：深色表示低相对自由能，浅色表示高相对自由能。`-Vbias` 是未重加权的诊断面，不是瞬时势能面；这些轨迹仍需通过时间分块和独立种子检验收敛。
+图片由 `pixi run plot-production` 生成。两处 MetaD `-Vbias` 图使用相同的 `magma` 色标：深色表示低相对自由能，浅色表示高相对自由能。`-Vbias` 是未重加权的诊断面，不是瞬时势能面；这些轨迹仍需通过时间分块和独立种子检验收敛。

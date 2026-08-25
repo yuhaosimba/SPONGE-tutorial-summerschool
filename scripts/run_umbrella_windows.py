@@ -8,6 +8,7 @@ import json
 import os
 import shutil
 import time
+import tomllib
 from pathlib import Path
 
 import numpy as np
@@ -32,25 +33,9 @@ except ImportError:
 
 ROOT = Path(__file__).resolve().parents[1]
 TOPOLOGY = ROOT / "data/generated/alad"
+INPUTS = ROOT / "inputs/alad"
 PSI_ATOMS = (6, 8, 14, 16)
-PROFILES = {
-    "teaching": {"window_count": 24, "step_limit": 50_000, "interval": 100},
-    "reference": {"window_count": 24, "step_limit": 500_000, "interval": 500},
-}
-
-
-def render_cv(reference: float, weight: float) -> str:
-    return """[print]
-CV = ["phi_cv", "psi_cv"]
-
-[phi_cv]
-CV_type = "dihedral"
-atom = [4, 6, 8, 14]
-
-[psi_cv]
-CV_type = "dihedral"
-atom = [6, 8, 14, 16]
-"""
+PROFILES = ("teaching", "production")
 
 
 def add_periodic_torsion_bias(case_dir: Path, reference: float, weight: float) -> None:
@@ -63,35 +48,15 @@ def add_periodic_torsion_bias(case_dir: Path, reference: float, weight: float) -
     path.write_text("\n".join(lines) + "\n")
 
 
-def render_mdin(step_limit: int, interval: int, seed: int) -> str:
-    return f"""md_name = "ALAD periodic psi umbrella"
-mode = "nvt"
-pbc = false
-step_limit = {step_limit}
-dt = 0.001
-cutoff = 999.0
-default_in_file_prefix = "ALAD"
-cv_in_file = "cv.toml"
-target_temperature = 300.0
-print_zeroth_frame = true
-dont_check_input = true
-
-[constrain]
-mode = "SHAKE"
-
-[thermostat]
-mode = "middle_langevin"
-seed = {seed}
-
-[neighbor_list]
-refresh_interval = 999999999
-
-[write.interval]
-information = {interval}
-mdout = {interval}
-trajectory = {interval}
-restart = {step_limit}
-"""
+def write_window_mdin(source: Path, destination: Path, window_index: int) -> None:
+    text = source.read_text(encoding="utf-8")
+    marker = "seed = 2026"
+    if text.count(marker) != 1:
+        raise ValueError(f"expected one '{marker}' in {source}")
+    destination.write_text(
+        text.replace(marker, f"seed = {2026 + window_index}"),
+        encoding="utf-8",
+    )
 
 
 def main() -> int:
@@ -100,7 +65,6 @@ def main() -> int:
         "--profile", choices=tuple(PROFILES), default="teaching"
     )
     parser.add_argument("--sponge")
-    parser.add_argument("--timeout", type=int, default=300)
     parser.add_argument("--omp-threads", type=int, default=1)
     add_stream_output_argument(parser)
     args = parser.parse_args()
@@ -110,10 +74,11 @@ def main() -> int:
     if not TOPOLOGY.exists():
         raise SystemExit("Run 'pixi run build-systems' first")
 
-    settings = PROFILES[args.profile]
-    window_count = settings["window_count"]
-    step_limit = settings["step_limit"]
-    interval = settings["interval"]
+    mdin_source = INPUTS / args.profile / "03_umbrella.spg.toml"
+    mdin_config = tomllib.loads(mdin_source.read_text(encoding="utf-8"))
+    cv_source = INPUTS / "cv-normal.toml"
+    window_count = 24
+    step_limit = mdin_config["step_limit"]
     weight = 10.0
     centers = np.linspace(-np.pi, np.pi, window_count, endpoint=False)
     run_root = ROOT / "runs" / f"umbrella-{args.profile}"
@@ -129,10 +94,8 @@ def main() -> int:
         for source in TOPOLOGY.glob("ALAD*"):
             shutil.copy2(source, case_dir / source.name)
         add_periodic_torsion_bias(case_dir, float(center), weight)
-        (case_dir / "cv.toml").write_text(render_cv(float(center), weight))
-        (case_dir / "mdin.spg.toml").write_text(
-            render_mdin(step_limit, interval, 2026 + index)
-        )
+        shutil.copy2(cv_source, case_dir / "cv.toml")
+        write_window_mdin(mdin_source, case_dir / "mdin.spg.toml", index)
         started = time.monotonic()
         run_environment = os.environ.copy()
         run_environment["OMP_NUM_THREADS"] = str(args.omp_threads)
@@ -145,7 +108,6 @@ def main() -> int:
         completed = run_command(
             [str(sponge.resolve()), "-mdin", "mdin.spg.toml"],
             cwd=case_dir,
-            timeout=args.timeout,
             stream_output=args.stream_output,
             env=run_environment,
         )
@@ -159,7 +121,8 @@ def main() -> int:
             samples.append(psi[burn_in:])
             np.savetxt(case_dir / "psi-from-trajectory.txt", psi)
         results.append({
-            "window": index, "center": float(center), "passed": passed,
+            "window": index, "center": float(center), "seed": 2026 + index,
+            "passed": passed,
             "wall_seconds": round(time.monotonic() - started, 4),
             "frames": int(samples[-1].size) if passed else 0,
         })

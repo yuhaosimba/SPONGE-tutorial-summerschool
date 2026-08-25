@@ -31,7 +31,6 @@ def run_command(
     command: Sequence[str],
     *,
     cwd: Path,
-    timeout: int,
     stream_output: bool,
     env: Mapping[str, str] | None = None,
     tail_lines: int = 8,
@@ -43,7 +42,6 @@ def run_command(
             check=False,
             capture_output=True,
             text=True,
-            timeout=timeout,
             env=env,
         )
         return CommandResult(
@@ -71,12 +69,6 @@ def run_command(
 
     reader = threading.Thread(target=pump_output, daemon=True)
     reader.start()
-    try:
-        returncode = process.wait(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        process.kill()
-        process.wait()
-        reader.join()
-        raise
+    returncode = process.wait()
     reader.join()
     return CommandResult(returncode, list(output_tail), [])

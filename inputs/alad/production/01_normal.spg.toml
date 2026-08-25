@@ -1,0 +1,30 @@
+md_name = "ALAD normal MD"
+mode = "nvt"
+pbc = true
+step_limit = 2000000
+dt = 0.001
+cutoff = 8.0
+default_in_file_prefix = "ALAD"
+coordinate_in_file = "start_coordinate.txt"
+velocity_in_file = "start_velocity.txt"
+target_temperature = 300.0
+cv_in_file = "cv.toml"
+print_zeroth_frame = true
+dont_check_input = true
+
+[constrain]
+mode = "SHAKE"
+
+[thermostat]
+mode = "middle_langevin"
+tau = 0.1
+seed = 2026
+
+[neighbor_list]
+refresh_interval = 20
+
+[write.interval]
+information = 500
+mdout = 500
+trajectory = 500
+restart = 100000

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plot the Ala12 and ALAD reference runs with explicit diagnostics."""
+"""Plot the Ala12 and ALAD production runs with explicit diagnostics."""
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def slope_per_ns(time_ps: np.ndarray, values: np.ndarray) -> float:
 
 
 def plot_ala12() -> dict:
-    run = ROOT / "runs/ala12-reference"
+    run = ROOT / "runs/ala12-production"
     heat = read_mdout(run / "01_nvt_heat/mdout.txt")
     npt = read_mdout(run / "02_npt/mdout.txt")
     npt_t = first_column(npt, "time")
@@ -68,8 +68,8 @@ def plot_ala12() -> dict:
     axes[1, 1].set(title="NPT pressure", xlabel="time (ps)", ylabel="pressure (bar)")
     axes[1, 1].legend(fontsize=8)
 
-    fig.suptitle("Ala12 SPONGE reference run: 50 ps NVT + 500 ps NPT")
-    path = FIGURES / "ala12_reference_thermodynamics.png"
+    fig.suptitle("Ala12 SPONGE production run: 50 ps NVT + 500 ps NPT")
+    path = FIGURES / "ala12_production_thermodynamics.png"
     fig.savefig(path, dpi=220)
     plt.close(fig)
     npt_temp = first_column(npt, "temperature")
@@ -107,7 +107,7 @@ def format_duration(time_ps: float) -> str:
     return f"{time_ps:g} ps"
 
 
-def plot_alad(profile: str = "reference") -> dict:
+def plot_alad(profile: str = "production") -> dict:
     run = ROOT / f"runs/alad-{profile}"
     normal = np.loadtxt(run / "normal-md/phi-psi-from-trajectory.txt")
     meta_angles = np.loadtxt(run / "meta/phi-psi-from-trajectory.txt")
@@ -226,8 +226,8 @@ def plot_alad(profile: str = "reference") -> dict:
 
 def main() -> None:
     FIGURES.mkdir(parents=True, exist_ok=True)
-    summary = {"ala12": plot_ala12(), "alad": plot_alad("reference")}
-    path = ROOT / "results/reference-summary.json"
+    summary = {"ala12": plot_ala12(), "alad": plot_alad("production")}
+    path = ROOT / "results/production-summary.json"
     path.write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary, indent=2))
 

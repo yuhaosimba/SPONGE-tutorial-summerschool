@@ -18,18 +18,18 @@
 | Umbrella/WHAM | 24 × 50 ps | `pixi run umbrella-teaching` | 窗口分布、重叠和一维 PMF |
 | 作图 | teaching 结果 | `pixi run plot-teaching` | `results/figures/alad_teaching_sampling_comparison.png` |
 
-课后运行延长参数并检查结果对模拟长度的依赖：
+课堂只运行 `teaching` 短模拟。感兴趣的同学可在课后完成 `production` 实际全量模拟，并检查结果对模拟长度的依赖：
 
 | 内容 | 课后参数 | 命令 | 检查项 |
 |---|---|---|---|
-| Ala12 延长平衡 | 50 ps NVT；500 ps NPT | `pixi run ala12-reference` | 分块温度、密度、势能和压力 |
-| 二肽长轨迹 | 2 ns Normal MD；2 ns MetaD | `pixi run alad-reference` | φ/ψ 覆盖、跨区事件和分块差异 |
-| Umbrella 长窗口 | 24 × 500 ps | `pixi run umbrella-reference` | 相邻窗口重叠、分块 PMF |
-| 参考图 | reference 结果 | `pixi run plot-reference` | teaching/reference 图形差异 |
+| Ala12 全量平衡 | 50 ps NVT；500 ps NPT | `pixi run ala12-production` | 分块温度、密度、势能和压力 |
+| 二肽全量轨迹 | 2 ns Normal MD；2 ns MetaD | `pixi run alad-production` | φ/ψ 覆盖、跨区事件和分块差异 |
+| Umbrella 全量窗口 | 24 × 500 ps | `pixi run umbrella-production` | 相邻窗口重叠、分块 PMF |
+| 全量结果作图 | production 结果 | `pixi run plot-production` | teaching/production 图形差异 |
 
-课后报告应说明平衡区间、丢弃帧、窗口重叠和分块结果。可增加独立随机种子。`reference` 是延长基线，不自动代表折叠或自由能已经收敛。
+课后报告应说明平衡区间、丢弃帧、窗口重叠和分块结果。可增加独立随机种子。`production` 表示本教程的实际全量参数，不自动代表折叠或自由能已经收敛。
 
-`extensions/si_edip/` 中的硅晶体 NVT、RDF、键角分布和空位迁移分析作为拓展选做，不占用课堂主线时间。
+`extensions/si_edip/` 中的硅晶体 NVT、RDF、键角分布和空位迁移分析作为课后拓展，简要说明见讲义末尾。
 
 克隆或复制教程仓库后，进入仓库根目录：
 
@@ -156,7 +156,7 @@ pixi run validate-all
 ## 1.7 仓库目录
 
 ```text
-configs/          SPONGE mdin 和 CV 配置
+inputs/           各任务实际使用的 SPONGE mdin 和 CV 输入
 data/generated/   Xponge 导出的体系
 runs/             运行输入副本和原始输出
 results/figures/  图片
@@ -231,7 +231,7 @@ ALA12.pdb
 | `01_nvt_heat` | NVT | 50000 | 1 fs | 50 ps | 300 K |
 | `02_npt` | NPT | 50000 | 2 fs | 100 ps | 300 K、1 bar |
 
-配置文件位于 `configs/ala12/teaching/`。
+课堂输入文件位于 `inputs/ala12/teaching/`，实际全量模拟输入位于 `inputs/ala12/production/`。
 
 ## 2.4 最小化 mdin
 
@@ -318,7 +318,7 @@ trajectory = 1000
 restart = 1000
 ```
 
-`dt = 0.002 ps`，50000 步对应 100 ps。`reference` 任务读取 `configs/ala12/reference-overrides.toml`，将 NPT 延长到 250000 步（500 ps）。延长到 10 ns 时，将 `step_limit` 设为 `5000000`。
+`dt = 0.002 ps`，50000 步对应 100 ps。`inputs/ala12/production/02_npt.spg.toml` 使用 250000 步（500 ps）。延长到 10 ns 时，将 `step_limit` 设为 `5000000`。
 
 ## 2.7 运行三个阶段
 
@@ -326,7 +326,7 @@ restart = 1000
 pixi run ala12-teaching
 ```
 
-该任务会构建 10 Å 水盒，并给每阶段设置 1800 s 超时。SPONGE 由第一部分安装的 Conda 包提供。
+该任务会构建 10 Å 水盒并依次运行三个阶段。SPONGE 由第一部分安装的 Conda 包提供。
 
 每个阶段实际执行：
 
@@ -363,25 +363,25 @@ restart_velocity.txt   续算速度
 
 总报告位于 `runs/ala12-teaching/report.json`。
 
-生成仓库参考结果时运行：
+课后运行实际全量模拟：
 
 ```bash
-pixi run ala12-reference
+pixi run ala12-production
 ```
 
 ## 2.9 热力学曲线
 
-仓库包含由 `reference` 档生成的热力学图：
+仓库包含由 `production` 档生成的热力学图：
 
 ```text
-results/figures/ala12_reference_thermodynamics.png
+results/figures/ala12_production_thermodynamics.png
 ```
 
-参考结果：
+全量模拟结果：
 
-![Ala12 NVT 和 NPT 热力学曲线](results/figures/ala12_reference_thermodynamics.png)
+![Ala12 NVT 和 NPT 热力学曲线](results/figures/ala12_production_thermodynamics.png)
 
-该图来自 `reference` 档的 10 Å TIP3P 水层体系：50 ps NVT 和 500 ps NPT。图中给出温度、势能、密度和压力，不作为折叠平衡结论。
+该图来自 `production` 档的 10 Å TIP3P 水层体系：50 ps NVT 和 500 ps NPT。图中给出温度、势能、密度和压力，不作为折叠平衡结论。
 
 检查温度、势能、密度和压力。压力使用时间平均，不使用单帧值。密度或势能仍有持续漂移时，延长 NPT 平衡。
 
@@ -446,7 +446,7 @@ pixi run build-systems
 ψ = 6 8 14 16
 ```
 
-`configs/alad/cv-normal.toml`：
+`inputs/alad/cv-normal.toml`：
 
 ```toml
 [print]
@@ -469,19 +469,19 @@ Normal MD 和 MetaD 使用 60 Å 周期空盒及 8 Å cutoff。当前 SPONGE 2.0
 
 两种方法共享 100 ps NVT 平衡。生产阶段从同一份坐标和速度开始。
 
-| 运行 | teaching | reference | dt | CV 文件 |
+| 运行 | teaching | production | dt | CV 文件 |
 |---|---:|---:|---:|---|
 | 公共平衡 | 100000 步（100 ps） | 100000 步（100 ps） | 1 fs | `cv-normal.toml` |
 | Normal MD | 200000 步（200 ps） | 2000000 步（2 ns） | 1 fs | `cv-normal.toml` |
 | MetaD | 200000 步（200 ps） | 2000000 步（2 ns） | 1 fs | `cv-meta.toml` |
 
-公共 `mdin` 模板：
+课堂 Normal MD 输入为 `inputs/alad/teaching/01_normal.spg.toml`：
 
 ```toml
-md_name = "RUN_NAME"
+md_name = "ALAD normal MD"
 mode = "nvt"
 pbc = true
-step_limit = STEP_LIMIT
+step_limit = 200000
 dt = 0.001
 cutoff = 8.0
 default_in_file_prefix = "ALAD"
@@ -504,20 +504,20 @@ seed = 2026
 refresh_interval = 20
 
 [write.interval]
-information = 500
-mdout = 500
-trajectory = 500
+information = 100
+mdout = 100
+trajectory = 100
 restart = 100000
 ```
 
-公共平衡从 Xponge 坐标启动，因此不写 `coordinate_in_file` 和 `velocity_in_file`。两个生产阶段写入这两行，从公共 restart 启动。
+公共平衡使用 `00_equilibration.spg.toml`，从 Xponge 坐标启动，因此不写 `coordinate_in_file` 和 `velocity_in_file`。MetaD 使用 `02_metad.spg.toml`。production 的完整输入位于 `inputs/alad/production/`。
 
 ## 3.3 Normal MD
 
 Normal MD 不添加偏置。运行器从 `mdcrd.dat` 独立计算 φ/ψ，并保存：
 
 ```text
-runs/alad-reference/normal-md/phi-psi-from-trajectory.txt
+runs/alad-production/normal-md/phi-psi-from-trajectory.txt
 ```
 
 采样充分时，可从无偏占据概率计算：
@@ -530,7 +530,7 @@ F(φ,ψ) = -kBT ln P(φ,ψ) + C
 
 ## 3.4 标准 MetaD
 
-`configs/alad/cv-meta.toml`：
+`inputs/alad/cv-meta.toml`：
 
 ```toml
 [meta]
@@ -584,7 +584,7 @@ runs/alad-teaching/meta/
 课后延长轨迹：
 
 ```bash
-pixi run alad-reference
+pixi run alad-production
 ```
 
 MetaD 主要输出：
@@ -634,7 +634,7 @@ U_bias(ψ) ≈ w(ψ - ψ0)^2
 
 两档设置：
 
-| 项目 | teaching | reference |
+| 项目 | teaching | production |
 |---|---:|---:|
 | 窗口数 | 24 | 24 |
 | 中心范围 | `[-π, π)` | `[-π, π)` |
@@ -647,7 +647,7 @@ U_bias(ψ) ≈ w(ψ - ψ0)^2
 
 运行器复制 `ALAD_dihedral.txt`，在每个运行副本中加入周期二面角势。原始 Xponge 拓扑不变。
 
-每个窗口的 `mdin`：
+production 每个窗口使用 `inputs/alad/production/03_umbrella.spg.toml`：
 
 ```toml
 md_name = "ALAD periodic psi umbrella"
@@ -657,6 +657,7 @@ step_limit = 500000
 dt = 0.001
 cutoff = 999.0
 default_in_file_prefix = "ALAD"
+cv_in_file = "cv.toml"
 target_temperature = 300.0
 print_zeroth_frame = true
 dont_check_input = true
@@ -666,7 +667,7 @@ mode = "SHAKE"
 
 [thermostat]
 mode = "middle_langevin"
-seed = WINDOW_SEED
+seed = 2026
 
 [neighbor_list]
 refresh_interval = 999999999
@@ -678,7 +679,7 @@ trajectory = 500
 restart = 500000
 ```
 
-窗口种子为 `2026 + 窗口编号`。非周期真空计算使用 999 Å sentinel box。
+课堂窗口使用 `inputs/alad/teaching/03_umbrella.spg.toml`，其中 `step_limit = 50000`、输出间隔为 100 步。运行脚本将各窗口种子设置为 `2026 + 窗口编号`。非周期真空计算使用 999 Å sentinel box。
 
 课堂运行 Umbrella 和 Xponge WHAM：
 
@@ -699,7 +700,7 @@ runs/umbrella-teaching/report.json
 课后延长每个窗口：
 
 ```bash
-pixi run umbrella-reference
+pixi run umbrella-production
 ```
 
 查看窗口状态和重叠：
@@ -729,22 +730,22 @@ results/teaching-summary.json
 
 该图使用 200 ps Normal MD、200 ps MetaD 和 24 × 50 ps Umbrella。Normal MD 只覆盖局部构象区；MetaD 扩大了 φ/ψ 覆盖。WHAM 曲线用于课堂演示，不作为收敛 PMF。
 
-参考任务完成后运行：
+课后 production 任务完成后运行：
 
 ```bash
-pixi run plot-reference
+pixi run plot-production
 ```
 
 输出：
 
 ```text
-results/figures/alad_reference_sampling_comparison.png
-results/reference-summary.json
+results/figures/alad_production_sampling_comparison.png
+results/production-summary.json
 ```
 
-参考结果：
+全量模拟结果：
 
-![丙氨酸二肽三种方法的采样、MetaD 二维面和 WHAM PMF](results/figures/alad_reference_sampling_comparison.png)
+![丙氨酸二肽三种方法的采样、MetaD 二维面和 WHAM PMF](results/figures/alad_production_sampling_comparison.png)
 
 上排依次为 Normal MD、MetaD 和 Umbrella 的 φ/ψ 采样点。下排为 MetaD 的 `-Vbias` Ramachandran 诊断面、Umbrella 窗口 ψ 分布和 Xponge WHAM 得到的一维 ψ PMF。Umbrella 点的颜色表示窗口中心 ψ0。Ramachandran 面中深色为低相对自由能，浅色为高相对自由能。
 
@@ -781,7 +782,7 @@ import numpy as np
 import MDAnalysis as mda
 import Xponge.analysis.md_analysis  # 注册 SPONGE 拓扑和轨迹格式
 
-case = "runs/alad-reference/normal-md"
+case = "runs/alad-production/normal-md"
 u = mda.Universe(f"{case}/ALAD_mass.txt", f"{case}/mdcrd.dat",
                  box=[999, 999, 999, 90, 90, 90])
 phi_atoms = u.atoms[[4, 6, 8, 14]]
@@ -820,6 +821,24 @@ Normal MD：比较时间分块和独立种子，记录构象间往返次数。
 MetaD：比较不同累计时间的偏置面，检查周期边界、hill 沉积和 restart 连续性。
 
 Umbrella：比较各窗口时间分块、相邻重叠和首尾重叠，检查 PMF 对补窗和采样长度的稳定性。
+
+## 课后拓展：EDIP 硅体系
+
+硅体系不在课堂运行。感兴趣的同学可使用 Xponge 构建 3 × 3 × 3 金刚石硅超胞，并用 SPONGE/EDIP 比较完整晶体与单空位体系。300、900 和 1200 K 的定体积 NVT 作业分析 RDF、第一配位壳键角和热力学量：
+
+```bash
+pixi run si-nvt-run
+pixi run si-nvt-analysis
+```
+
+进一步可在 1200、1350 和 1500 K 计算空位 MSD、扩散系数和 Arrhenius 迁移能垒：
+
+```bash
+pixi run si-vacancy-mobility-run
+pixi run si-vacancy-mobility-analysis
+```
+
+主要结果为 `results/figures/si_nvt_local_structure.png` 和 `results/figures/si_vacancy_mobility.png`。0 K 静态势能、空位形成能、输入参数和结果边界见 `extensions/si_edip/README.md`。
 
 
 

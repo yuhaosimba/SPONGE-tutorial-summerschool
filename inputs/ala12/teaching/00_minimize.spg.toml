@@ -1,0 +1,10 @@
+md_name = "Ala12 minimization"
+mode = "minimization"
+step_limit = 5000
+default_in_file_prefix = "ALA12"
+print_zeroth_frame = true
+
+[write.interval]
+information = 500
+mdout = 500
+restart = 1000

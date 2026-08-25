@@ -25,7 +25,6 @@ def test_streaming_runner_forwards_and_records_output(tmp_path, capsys):
     result = run_command(
         [sys.executable, "-c", "print('SPONGE live output')"],
         cwd=tmp_path,
-        timeout=10,
         stream_output=True,
     )
     assert "SPONGE live output" in capsys.readouterr().out
@@ -38,13 +37,19 @@ def test_required_tutorial_files_exist():
         "README.md",
         "pixi.toml",
         "LECTURE_NOTES.md",
-        "results/figures/ala12_reference_thermodynamics.png",
-        "results/figures/alad_reference_sampling_comparison.png",
+        "results/figures/ala12_production_thermodynamics.png",
+        "results/figures/alad_production_sampling_comparison.png",
         "results/figures/alad_teaching_sampling_comparison.png",
         "results/figures/alad_metad_potential_surface.png",
-        "configs/alad/cv-normal.toml",
-        "configs/alad/cv-umbrella.toml",
-        "configs/alad/cv-meta.toml",
+        "inputs/alad/cv-normal.toml",
+        "inputs/alad/cv-meta.toml",
+        "inputs/ala12/teaching/02_npt.spg.toml",
+        "inputs/ala12/production/02_npt.spg.toml",
+        "inputs/alad/teaching/01_normal.spg.toml",
+        "inputs/alad/teaching/02_metad.spg.toml",
+        "inputs/alad/teaching/03_umbrella.spg.toml",
+        "extensions/si_edip/inputs/minimization.mdin",
+        "extensions/si_edip/inputs/nvt.mdin",
     ]
     missing = [name for name in required if not (ROOT / name).is_file()]
     assert not missing, f"missing tutorial files: {missing}"
@@ -59,13 +64,13 @@ def test_generated_system_summary_when_present():
     assert summary["ala12"]["residue_count"] > 12
 
 
-def test_reference_reports_when_present():
-    protocol = ROOT / "runs/ala12-reference/report.json"
+def test_production_reports_when_present():
+    protocol = ROOT / "runs/ala12-production/report.json"
     if protocol.exists():
         report = json.loads(protocol.read_text())
         assert report["all_passed"] is True
         assert len(report["stages"]) == 3
-    umbrella = ROOT / "runs/umbrella-reference/report.json"
+    umbrella = ROOT / "runs/umbrella-production/report.json"
     if umbrella.exists():
         report = json.loads(umbrella.read_text())
         assert report["execution_passed"] is True
@@ -78,7 +83,7 @@ def test_all_committed_toml_files_parse():
             tomllib.loads(path.read_text(encoding="utf-8"))
 
 
-def test_only_teaching_and_reference_profiles_are_exposed():
+def test_only_teaching_and_production_profiles_are_exposed():
     pixi = tomllib.loads((ROOT / "pixi.toml").read_text(encoding="utf-8"))
     task_names = set(pixi["tasks"])
     profile_tasks = {
@@ -88,20 +93,17 @@ def test_only_teaching_and_reference_profiles_are_exposed():
     assert profile_tasks == {
         "build-systems",
         "ala12-teaching",
-        "ala12-reference",
+        "ala12-production",
         "alad-teaching",
-        "alad-reference",
+        "alad-production",
         "umbrella-teaching",
-        "umbrella-reference",
+        "umbrella-production",
     }
-    config_dirs = {
-        path.name for path in (ROOT / "configs/ala12").iterdir() if path.is_dir()
+    assert not (ROOT / "configs").exists()
+    profile_dirs = {
+        path.name for path in (ROOT / "inputs/ala12").iterdir() if path.is_dir()
     }
-    assert config_dirs == {"teaching"}
-    overrides = tomllib.loads(
-        (ROOT / "configs/ala12/reference-overrides.toml").read_text()
-    )
-    assert overrides["02_npt"]["step_limit"] == 250000
+    assert profile_dirs == {"teaching", "production"}
 
 
 def test_binary_conda_install_is_the_documented_default():
@@ -122,7 +124,7 @@ def test_binary_conda_install_is_the_documented_default():
 
 
 def test_mdin_constraints_use_grouped_toml_layout():
-    mdin_paths = sorted((ROOT / "configs").rglob("*.spg.toml"))
+    mdin_paths = sorted((ROOT / "inputs").rglob("*.spg.toml"))
     constrained = []
     for path in mdin_paths:
         text = path.read_text(encoding="utf-8")
@@ -135,7 +137,7 @@ def test_mdin_constraints_use_grouped_toml_layout():
 
 
 def test_teaching_ala12_matches_lecture_protocol():
-    config_dir = ROOT / "configs" / "ala12" / "teaching"
+    config_dir = ROOT / "inputs" / "ala12" / "teaching"
     assert {path.name for path in config_dir.glob("*.spg.toml")} == {
         "00_minimize.spg.toml",
         "01_nvt_heat.spg.toml",
@@ -164,33 +166,43 @@ def test_ala12_profile_config_materialization(tmp_path):
     from scripts.run_ala12_protocol import write_stage_config
 
     teaching = tmp_path / "teaching.toml"
-    reference = tmp_path / "reference.toml"
+    production = tmp_path / "production.toml"
     write_stage_config("teaching", "02_npt", teaching)
-    write_stage_config("reference", "02_npt", reference)
+    write_stage_config("production", "02_npt", production)
 
     assert tomllib.loads(teaching.read_text())["step_limit"] == 50000
-    assert tomllib.loads(reference.read_text())["step_limit"] == 250000
+    assert tomllib.loads(production.read_text())["step_limit"] == 250000
 
 
 def test_teaching_umbrella_uses_short_24_window_profile():
-    from scripts.run_umbrella_windows import PROFILES
+    teaching = tomllib.loads(
+        (ROOT / "inputs/alad/teaching/03_umbrella.spg.toml").read_text()
+    )
+    production = tomllib.loads(
+        (ROOT / "inputs/alad/production/03_umbrella.spg.toml").read_text()
+    )
+    assert teaching["step_limit"] == 50000
+    assert teaching["write"]["interval"]["trajectory"] == 100
+    assert production["step_limit"] == 500000
 
-    assert PROFILES["teaching"] == {
-        "window_count": 24,
-        "step_limit": 50000,
-        "interval": 100,
-    }
-    assert PROFILES["reference"]["window_count"] == 24
-    assert PROFILES["reference"]["step_limit"] == 500000
+
+def test_umbrella_window_only_changes_the_seed(tmp_path):
+    from scripts.run_umbrella_windows import write_window_mdin
+
+    source = ROOT / "inputs/alad/teaching/03_umbrella.spg.toml"
+    destination = tmp_path / "mdin.spg.toml"
+    write_window_mdin(source, destination, 7)
+    rendered = tomllib.loads(destination.read_text())
+    assert rendered["thermostat"]["seed"] == 2033
+    assert rendered["step_limit"] == 50000
 
 
 def test_alad_cv_files_use_current_toml_layout():
-    config_dir = ROOT / "configs" / "alad"
+    config_dir = ROOT / "inputs" / "alad"
     normal = tomllib.loads((config_dir / "cv-normal.toml").read_text())
-    umbrella = tomllib.loads((config_dir / "cv-umbrella.toml").read_text())
     meta = tomllib.loads((config_dir / "cv-meta.toml").read_text())
 
-    for document in (normal, umbrella, meta):
+    for document in (normal, meta):
         assert document["print"]["CV"] == ["phi_cv", "psi_cv"]
         assert document["phi_cv"] == {
             "CV_type": "dihedral",
@@ -200,7 +212,22 @@ def test_alad_cv_files_use_current_toml_layout():
             "CV_type": "dihedral",
             "atom": [6, 8, 14, 16],
         }
-    assert umbrella["restrain"]["CV"] == ["psi_cv"]
     assert meta["meta"]["CV_grid"] == [80, 80]
     assert meta["meta"]["CV_period"] == [6.2831853, 6.2831853]
     assert meta["meta"]["sink"] == 0
+
+
+def test_si_mdin_templates_render_as_toml():
+    from extensions.si_edip.scripts.run_si_nvt_study import (
+        minimization_mdin,
+        nvt_mdin,
+    )
+
+    minimize = tomllib.loads(minimization_mdin("bulk", 1000))
+    nvt = tomllib.loads(
+        nvt_mdin("vacancy", "production", 1200, 200000, 0.0005, 200, 2026)
+    )
+    assert minimize["default_in_file_prefix"] == "bulk"
+    assert nvt["default_in_file_prefix"] == "vacancy"
+    assert nvt["target_temperature"] == 1200.0
+    assert nvt["step_limit"] == 200000

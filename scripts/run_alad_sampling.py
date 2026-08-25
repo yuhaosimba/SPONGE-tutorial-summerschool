@@ -8,6 +8,7 @@ import json
 import os
 import shutil
 import time
+import tomllib
 from pathlib import Path
 
 import numpy as np
@@ -22,10 +23,8 @@ except ImportError:
 
 ROOT = Path(__file__).resolve().parents[1]
 TOPOLOGY = ROOT / "data/generated/alad"
-PROFILES = {
-    "teaching": {"equil_steps": 100_000, "production_steps": 200_000, "interval": 100},
-    "reference": {"equil_steps": 100_000, "production_steps": 2_000_000, "interval": 500},
-}
+INPUTS = ROOT / "inputs/alad"
+PROFILES = ("teaching", "production")
 
 
 def copy_topology(case_dir: Path) -> None:
@@ -42,15 +41,14 @@ def run_case(
     sponge: Path,
     run_root: Path,
     name: str,
-    mdin_text: str,
+    mdin_path: Path,
     cv_text: str,
-    timeout: int,
     stream_output: bool,
     start_from: Path | None = None,
 ) -> dict:
     case_dir = run_root / name
     copy_topology(case_dir)
-    (case_dir / "mdin.spg.toml").write_text(mdin_text)
+    shutil.copy2(mdin_path, case_dir / "mdin.spg.toml")
     (case_dir / "cv.toml").write_text(cv_text)
     if start_from is not None:
         shutil.copy2(start_from / "restart_coordinate.txt", case_dir / "start_coordinate.txt")
@@ -61,7 +59,6 @@ def run_case(
     completed = run_command(
         [str(sponge), "-mdin", "mdin.spg.toml"],
         cwd=case_dir,
-        timeout=timeout,
         stream_output=stream_output,
     )
     passed = completed.returncode == 0 and (case_dir / "mdcrd.dat").exists()
@@ -87,64 +84,38 @@ def run_case(
     return result
 
 
-def mdin(name: str, steps: int, interval: int, start_from_restart: bool) -> str:
-    restart_inputs = ""
-    if start_from_restart:
-        restart_inputs = 'coordinate_in_file = "start_coordinate.txt"\nvelocity_in_file = "start_velocity.txt"\n'
-    return f'''md_name = "ALAD {name}"
-mode = "nvt"
-pbc = true
-step_limit = {steps}
-dt = 0.001
-cutoff = 8.0
-default_in_file_prefix = "ALAD"
-{restart_inputs}target_temperature = 300.0
-cv_in_file = "cv.toml"
-print_zeroth_frame = true
-dont_check_input = true
-
-[constrain]
-mode = "SHAKE"
-
-[thermostat]
-mode = "middle_langevin"
-tau = 0.1
-seed = 2026
-
-[neighbor_list]
-refresh_interval = 20
-
-[write.interval]
-information = {interval}
-mdout = {interval}
-trajectory = {interval}
-restart = {min(100_000, steps)}
-'''
-
-
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--profile", choices=tuple(PROFILES), default="teaching")
     parser.add_argument("--sponge")
-    parser.add_argument("--timeout", type=int, default=3600)
     add_stream_output_argument(parser)
     args = parser.parse_args()
     sponge_raw = args.sponge or os.environ.get("SPONGE_BIN") or shutil.which("SPONGE")
     if not sponge_raw:
         raise SystemExit("SPONGE not found")
     sponge = Path(sponge_raw).resolve()
-    settings = PROFILES[args.profile]
+    profile_inputs = INPUTS / args.profile
+    equil_mdin = profile_inputs / "00_equilibration.spg.toml"
+    normal_mdin = profile_inputs / "01_normal.spg.toml"
+    meta_mdin = profile_inputs / "02_metad.spg.toml"
+    equil_config = tomllib.loads(equil_mdin.read_text(encoding="utf-8"))
+    normal_config = tomllib.loads(normal_mdin.read_text(encoding="utf-8"))
+    settings = {
+        "equil_steps": equil_config["step_limit"],
+        "production_steps": normal_config["step_limit"],
+        "interval": normal_config["write"]["interval"]["trajectory"],
+    }
     run_root = ROOT / "runs" / f"alad-{args.profile}"
     if run_root.exists():
         shutil.rmtree(run_root)
     run_root.mkdir(parents=True)
 
-    normal_cv = (ROOT / "configs/alad/cv-normal.toml").read_text()
-    meta_cv = (ROOT / "configs/alad/cv-meta.toml").read_text()
+    normal_cv = (INPUTS / "cv-normal.toml").read_text()
+    meta_cv = (INPUTS / "cv-meta.toml").read_text()
     equil_result = run_case(
         sponge, run_root, "equilibration",
-        mdin("shared equilibration", settings["equil_steps"], settings["interval"], False),
-        normal_cv, args.timeout, args.stream_output,
+        equil_mdin,
+        normal_cv, args.stream_output,
     )
     results = [equil_result]
     if equil_result["passed"]:
@@ -152,13 +123,13 @@ def main() -> int:
         results.extend([
             run_case(
                 sponge, run_root, "normal-md",
-                mdin("normal MD", settings["production_steps"], settings["interval"], True),
-                normal_cv, args.timeout, args.stream_output, equil_dir,
+                normal_mdin,
+                normal_cv, args.stream_output, equil_dir,
             ),
             run_case(
                 sponge, run_root, "meta",
-                mdin("standard metadynamics", settings["production_steps"], settings["interval"], True),
-                meta_cv, args.timeout, args.stream_output, equil_dir,
+                meta_mdin,
+                meta_cv, args.stream_output, equil_dir,
             ),
         ])
     report = {

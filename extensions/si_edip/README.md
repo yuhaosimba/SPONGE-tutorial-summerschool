@@ -35,7 +35,7 @@ runs/si-nvt/
 
 ## NVT 输入
 
-各温度的 `mdin.spg.toml` 由本目录的 `scripts/run_si_nvt_study.py` 写入运行目录。下面是 300 K 平衡段的主要设置：
+最小化和 NVT 输入分别位于 `inputs/minimization.mdin` 和 `inputs/nvt.mdin`。脚本按体系、温度和模拟长度填入参数，并将实际使用的 `mdin.spg.toml` 写入运行目录。下面是 300 K 平衡段的实际设置：
 
 ```toml
 md_name = "EDIP Si bulk 300 K equilibration"
