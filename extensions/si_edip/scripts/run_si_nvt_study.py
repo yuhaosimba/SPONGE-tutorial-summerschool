@@ -16,7 +16,7 @@ import Xponge
 import Xponge.forcefield.edip.si  # noqa: F401 - register Si and EDIP parameters
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
 LATTICE_CONSTANT = 5.43
 NCELL = 3
 

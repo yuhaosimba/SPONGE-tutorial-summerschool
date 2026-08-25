@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -12,10 +13,11 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import linear_sum_assignment
 
+ROOT = Path(__file__).resolve().parents[3]
+EXTENSION_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
 from analysis import load_sponge_universe, read_mdout
-
-
-ROOT = Path(__file__).resolve().parents[1]
 K_B_EV = 8.617333262e-5
 COLORS = {"bulk": "#2878B5", "vacancy": "#D95F02"}
 EXPERIMENTAL_LATTICE_A = {300: 5.431092, 900: 5.443130, 1200: 5.450121}
@@ -172,7 +174,7 @@ def vacancy_track(
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--run-root", type=Path, default=ROOT / "runs/si-nvt")
-    parser.add_argument("--output", type=Path, default=ROOT / "results")
+    parser.add_argument("--output", type=Path, default=EXTENSION_ROOT / "results")
     args = parser.parse_args()
     run_root = args.run_root.resolve()
     output = args.output.resolve()

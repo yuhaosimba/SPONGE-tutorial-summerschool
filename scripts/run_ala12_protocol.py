@@ -15,10 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TOPOLOGY = ROOT / "data/generated/ala12"
 STAGES_BY_PROFILE = {
-    "smoke": ("00_minimize", "01_nvt_heat", "02_npt_equilibrate", "03_production"),
-    "observational": ("00_minimize", "01_nvt_heat", "02_npt_equilibrate", "03_production"),
-    "teaching": ("00_minimize", "01_nvt_heat", "02_npt_equilibrate", "03_production"),
-    "extended": ("00_minimize", "01_nvt_heat", "02_npt"),
+    "teaching": ("00_minimize", "01_nvt_heat", "02_npt"),
+    "reference": ("00_minimize", "01_nvt_heat", "02_npt"),
 }
 
 
@@ -38,7 +36,7 @@ def copy_topology(destination: Path) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--profile", choices=tuple(STAGES_BY_PROFILE), default="smoke"
+        "--profile", choices=tuple(STAGES_BY_PROFILE), default="teaching"
     )
     parser.add_argument("--sponge")
     parser.add_argument("--timeout", type=int, default=300)
@@ -58,7 +56,9 @@ def main() -> int:
     for stage in stages:
         case_dir = run_root / stage
         copy_topology(case_dir)
-        config = ROOT / "configs" / "ala12" / args.profile / f"{stage}.spg.toml"
+        # The checked-in Ala12 teaching protocol is also the source of the
+        # current reference figure; keep one canonical mdin set.
+        config = ROOT / "configs" / "ala12" / "teaching" / f"{stage}.spg.toml"
         shutil.copy2(config, case_dir / "mdin.spg.toml")
         if previous is not None:
             shutil.copy2(previous / "restart_coordinate.txt", case_dir / "start_coordinate.txt")

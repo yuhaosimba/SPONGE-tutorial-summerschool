@@ -1,6 +1,6 @@
 {
   "ala12": {
-    "figure": "results/figures/ala12_extended_thermodynamics.png",
+    "figure": "results/figures/ala12_reference_thermodynamics.png",
     "npt_time_ps": 500.0,
     "temperature_mean_K": 300.05457085828334,
     "temperature_blocks_K": [
@@ -30,7 +30,7 @@
     "pressure_mean_bar": -11.788962075848298
   },
   "alad": {
-    "figure": "results/figures/alad_extended_sampling_comparison.png",
+    "figure": "results/figures/alad_reference_sampling_comparison.png",
     "normal_frames": 4000,
     "meta_frames": 4000,
     "normal_coverage_fraction": 0.1412037037037037,

@@ -25,8 +25,8 @@ def test_periodic_difference_wraps_pi_boundary():
     np.testing.assert_allclose(delta, [0.2, -0.2], atol=1e-12)
 
 
-def test_xponge_mdanalysis_reader_and_dihedral_when_smoke_output_exists():
-    case = ROOT / "runs/runtime-smoke/alad-normal"
+def test_xponge_mdanalysis_reader_and_dihedral_when_teaching_output_exists():
+    case = ROOT / "runs/alad-teaching/normal-md"
     if not (case / "mdcrd.dat").exists():
         return
     universe = load_sponge_universe(

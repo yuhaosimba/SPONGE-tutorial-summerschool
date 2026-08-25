@@ -1,11 +1,8 @@
 .pixi/
-.ipynb_checkpoints/
 __pycache__/
 *.py[cod]
 .pytest_cache/
 data/generated/
 runs/
-notebook-output/
 mdinfo.txt
 mdout.txt
-

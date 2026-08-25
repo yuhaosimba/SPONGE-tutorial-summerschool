@@ -12,7 +12,7 @@ from analysis import read_metad_bias_grid
 
 
 ROOT = Path(__file__).resolve().parents[1]
-RUN = ROOT / "runs/alad-extended/meta"
+RUN = ROOT / "runs/alad-reference/meta"
 OUTPUT = ROOT / "results/figures/alad_metad_potential_surface.png"
 
 

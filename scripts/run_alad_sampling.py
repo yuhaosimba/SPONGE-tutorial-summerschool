@@ -19,8 +19,8 @@ from analysis import VACUUM_BOX, dihedral_series, load_sponge_universe
 ROOT = Path(__file__).resolve().parents[1]
 TOPOLOGY = ROOT / "data/generated/alad"
 PROFILES = {
-    "observational": {"equil_steps": 100_000, "production_steps": 200_000, "interval": 100},
-    "extended": {"equil_steps": 100_000, "production_steps": 2_000_000, "interval": 500},
+    "teaching": {"equil_steps": 100_000, "production_steps": 200_000, "interval": 100},
+    "reference": {"equil_steps": 100_000, "production_steps": 2_000_000, "interval": 500},
 }
 
 
@@ -115,7 +115,7 @@ restart = {min(100_000, steps)}
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--profile", choices=tuple(PROFILES), default="observational")
+    parser.add_argument("--profile", choices=tuple(PROFILES), default="teaching")
     parser.add_argument("--sponge")
     parser.add_argument("--timeout", type=int, default=3600)
     args = parser.parse_args()

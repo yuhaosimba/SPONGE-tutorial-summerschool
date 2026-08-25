@@ -35,7 +35,7 @@ runs/si-nvt/
 
 ## NVT 输入
 
-各温度的 `mdin.spg.toml` 由 `scripts/run_si_nvt_study.py` 写入运行目录。下面是 300 K 平衡段的主要设置：
+各温度的 `mdin.spg.toml` 由本目录的 `scripts/run_si_nvt_study.py` 写入运行目录。下面是 300 K 平衡段的主要设置：
 
 ```toml
 md_name = "EDIP Si bulk 300 K equilibration"
@@ -102,7 +102,7 @@ E_f=E_{215}-\frac{215}{216}E_{216}.
 E_f=(E_{215}-E_{216})+\mu_{Si}=3.229\ \mathrm{eV}.
 \]
 
-![EDIP 硅的 0 K 静态势能检查](../results/figures/si_static_0k_validation.png)
+![EDIP 硅的 0 K 静态势能检查](results/figures/si_static_0k_validation.png)
 
 图中包含最小化收敛、完整晶体结合能和空位形成能。机器可读结果保存在 `results/si-static-0k.json`。参考值来自 EDIP 原论文（[DOI: 10.1103/PhysRevB.58.2539](https://doi.org/10.1103/PhysRevB.58.2539)）。
 
@@ -138,7 +138,7 @@ RDF 用于检查配位壳位置、峰宽和晶体有序性。第一峰位于约 
 
 Si–Si–Si 键角分布以 109.47° 为中心。300 K 分布较窄，900 和 1200 K 的热振动使分布展宽。
 
-![EDIP 硅的 RDF 和键角](../results/figures/si_nvt_local_structure.png)
+![EDIP 硅的 RDF 和键角](results/figures/si_nvt_local_structure.png)
 
 图中实线为完整晶体，虚线为单空位体系。RDF 和键角使用 100 ps 生产轨迹中均匀抽取的 120 帧；键角分析用 2.8 Å 截断定义第一配位壳。
 
@@ -176,4 +176,4 @@ pixi run si-vacancy-mobility-analysis
 
 最终动力学图为 `results/figures/si_vacancy_mobility.png`。左图给出不同温度的空位时间原点平均 MSD，右图给出扩散系数及 Arrhenius 拟合。
 
-![EDIP 硅空位动力学最终图](../results/figures/si_vacancy_mobility.png)
+![EDIP 硅空位动力学最终图](results/figures/si_vacancy_mobility.png)

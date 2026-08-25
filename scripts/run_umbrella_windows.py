@@ -79,7 +79,7 @@ restart = {step_limit}
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--profile", choices=("smoke", "observational", "teaching", "extended"), default="smoke"
+        "--profile", choices=("teaching", "reference"), default="teaching"
     )
     parser.add_argument("--sponge")
     parser.add_argument("--timeout", type=int, default=300)
@@ -91,10 +91,10 @@ def main() -> int:
     if not TOPOLOGY.exists():
         raise SystemExit("Run scripts/build_systems.py first")
 
-    window_count = {"smoke": 4, "observational": 12, "teaching": 12, "extended": 24}[args.profile]
-    step_limit = {"smoke": 8, "observational": 50000, "teaching": 50000, "extended": 500000}[args.profile]
-    interval = {"smoke": 1, "observational": 100, "teaching": 100, "extended": 500}[args.profile]
-    weight = {"smoke": 200.0, "observational": 10.0, "teaching": 10.0, "extended": 10.0}[args.profile]
+    window_count = {"teaching": 12, "reference": 24}[args.profile]
+    step_limit = {"teaching": 50_000, "reference": 500_000}[args.profile]
+    interval = {"teaching": 100, "reference": 500}[args.profile]
+    weight = 10.0
     centers = np.linspace(-np.pi, np.pi, window_count, endpoint=False)
     run_root = ROOT / "runs" / f"umbrella-{args.profile}"
     if run_root.exists():
@@ -127,7 +127,7 @@ def main() -> int:
                 case_dir / "ALAD_mass.txt", case_dir / "mdcrd.dat", VACUUM_BOX
             )
             psi = dihedral_series(universe, PSI_ATOMS)
-            burn_in = 0 if args.profile == "smoke" else int(0.2 * psi.size)
+            burn_in = int(0.2 * psi.size)
             samples.append(psi[burn_in:])
             np.savetxt(case_dir / "psi-from-trajectory.txt", psi)
         results.append({
@@ -161,7 +161,7 @@ def main() -> int:
             "adjacent_histogram_overlap": overlaps,
             "wham_finite_fraction": float(np.isfinite(free_energy).mean()),
             "scientifically_converged": False,
-            "note": "Short-window WHAM is observational only; it is not a converged PMF.",
+            "note": "Check window overlap, time blocks, and independent repeats before interpreting the PMF.",
         }
 
     report = {

@@ -13,7 +13,8 @@ import numpy as np
 from analyze_si_nvt_study import K_B_EV, load_positions, minimum_image, time_origin_msd, vacancy_track
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
+EXTENSION_ROOT = Path(__file__).resolve().parents[1]
 
 
 def diffusion_from_unwrapped(unwrapped: np.ndarray, frame_ps: float) -> float | None:
@@ -29,7 +30,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--run-root", type=Path, default=ROOT / "runs/si-vacancy-mobility")
     parser.add_argument("--extra-run-root", type=Path, action="append", default=[])
-    parser.add_argument("--output", type=Path, default=ROOT / "results")
+    parser.add_argument("--output", type=Path, default=EXTENSION_ROOT / "results")
     args = parser.parse_args()
     run_roots = [args.run_root.resolve()]
     default_extra = ROOT / "runs/si-vacancy-mobility-1350"

@@ -13,9 +13,6 @@ pandas = ">=2.0"
 matplotlib = ">=3.8"
 seaborn = ">=0.13"
 mdanalysis = ">=2.7"
-jupyterlab = ">=4.0"
-nbconvert = ">=7.0"
-ipykernel = ">=6.0"
 pytest = ">=8.0"
 
 [pypi-dependencies]
@@ -26,24 +23,19 @@ index-url = "https://pypi.org/simple"
 
 [tasks]
 check-env = "python scripts/check_environment.py"
-build-smoke = "python scripts/build_systems.py --profile smoke"
 build-teaching = "python scripts/build_systems.py --profile teaching"
-runtime-checks = { cmd = "python scripts/run_runtime_checks.py", depends-on = ["build-smoke"] }
-ala12-protocol-smoke = { cmd = "python scripts/run_ala12_protocol.py --profile smoke", depends-on = ["build-smoke"] }
-umbrella-smoke = { cmd = "python scripts/run_umbrella_windows.py --profile smoke", depends-on = ["build-smoke"] }
-ala12-observational = { cmd = "python scripts/run_ala12_protocol.py --profile observational", depends-on = ["build-smoke"] }
-alad-observational = { cmd = "python scripts/run_alad_observational.py --profile observational", depends-on = ["build-smoke"] }
-umbrella-observational = { cmd = "python scripts/run_umbrella_windows.py --profile observational --omp-threads 1", depends-on = ["build-smoke"] }
-plot-observational = "python scripts/plot_observational_results.py"
-ala12-extended = { cmd = "python scripts/run_ala12_protocol.py --profile extended --timeout 1800", depends-on = ["build-teaching"] }
-alad-extended = { cmd = "python scripts/run_alad_observational.py --profile extended", depends-on = ["build-smoke"] }
-umbrella-extended = { cmd = "python scripts/run_umbrella_windows.py --profile extended --omp-threads 1", depends-on = ["build-smoke"] }
-plot-extended = "python scripts/plot_extended_results.py"
+build-reference = "python scripts/build_systems.py --profile reference"
+ala12-teaching = { cmd = "python scripts/run_ala12_protocol.py --profile teaching --timeout 1800", depends-on = ["build-teaching"] }
+alad-teaching = { cmd = "python scripts/run_alad_sampling.py --profile teaching", depends-on = ["build-teaching"] }
+umbrella-teaching = { cmd = "python scripts/run_umbrella_windows.py --profile teaching --omp-threads 1", depends-on = ["build-teaching"] }
+ala12-reference = { cmd = "python scripts/run_ala12_protocol.py --profile reference --timeout 1800", depends-on = ["build-reference"] }
+alad-reference = { cmd = "python scripts/run_alad_sampling.py --profile reference", depends-on = ["build-reference"] }
+umbrella-reference = { cmd = "python scripts/run_umbrella_windows.py --profile reference --omp-threads 1", depends-on = ["build-reference"] }
+plot-reference = "python scripts/plot_reference_results.py"
 plot-metad-surface = "python scripts/plot_metad_surface.py"
-si-nvt-run = "python scripts/run_si_nvt_study.py"
-si-nvt-analysis = "python scripts/analyze_si_nvt_study.py"
-si-vacancy-mobility-run = "python scripts/run_si_nvt_study.py --systems vacancy --temperatures 1200 1350 1500 --equil-ps 20 --production-ps 500 --output runs/si-vacancy-mobility"
-si-vacancy-mobility-analysis = "python scripts/analyze_si_vacancy_mobility.py"
-validate-all = { depends-on = ["check-env", "runtime-checks", "ala12-protocol-smoke", "umbrella-smoke", "test"] }
+si-nvt-run = "python extensions/si_edip/scripts/run_si_nvt_study.py"
+si-nvt-analysis = "python extensions/si_edip/scripts/analyze_si_nvt_study.py"
+si-vacancy-mobility-run = "python extensions/si_edip/scripts/run_si_nvt_study.py --systems vacancy --temperatures 1200 1350 1500 --equil-ps 20 --production-ps 500 --output runs/si-vacancy-mobility"
+si-vacancy-mobility-analysis = "python extensions/si_edip/scripts/analyze_si_vacancy_mobility.py"
+validate-all = { depends-on = ["check-env", "test"] }
 test = "python -m pytest -q"
-notebooks = "jupyter lab notebooks"

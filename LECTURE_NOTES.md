@@ -96,7 +96,7 @@ pixi install
 pixi run check-env
 ```
 
-教程 Pixi 环境安装 Xponge 1.7.1、Python、JupyterLab 和绘图工具。SPONGE 已由全局 Pixi 环境暴露到 PATH，后续任务直接执行 `SPONGE`，无需设置 `SPONGE_BIN`。
+教程 Pixi 环境安装 Xponge 1.7.1、Python 和绘图工具。SPONGE 已由全局 Pixi 环境暴露到 PATH，后续任务直接执行 `SPONGE`，无需设置 `SPONGE_BIN`。
 
 完整的平台选择、更新和故障处理见 `docs/SPONGE_INSTALL.md`。源码构建见官方 [Build Guide](https://github.com/SPONGEMM/SPONGE/blob/master/docs/build-guide.md)。
 
@@ -119,21 +119,13 @@ Linux、macOS 和 Windows 均可使用 `conda.spongemm.cn` 提供的 Pixi 安装
 
 ```bash
 pixi run check-env
-pixi run build-smoke
+pixi run build-teaching
 pixi run validate-all
 ```
 
-检查 JSON 中的缺失动态库和运行探针。Smoke test 只检查程序、输入和输出链路。
+检查 JSON 中的缺失动态库和运行探针。`validate-all` 检查环境、配置、讲义和分析代码，不启动完整模拟。
 
-## 1.7 启动 JupyterLab
-
-```bash
-pixi run notebooks
-```
-
-Notebook 位于 `notebooks/`。Kernel 使用本仓库的 Pixi Python。
-
-## 1.8 仓库目录
+## 1.7 仓库目录
 
 ```text
 configs/          SPONGE mdin 和 CV 配置
@@ -141,7 +133,6 @@ data/generated/   Xponge 导出的体系
 runs/             运行输入副本和原始输出
 results/figures/  图片
 scripts/          建模、运行和分析脚本
-notebooks/        上机 notebook
 tests/            测试
 ```
 
@@ -214,14 +205,14 @@ ALA12.pdb
 | `01_nvt_heat` | NVT | 50000 | 1 fs | 50 ps | 300 K |
 | `02_npt` | NPT | 250000 | 2 fs | 500 ps | 300 K、1 bar |
 
-配置文件位于 `configs/ala12/extended/`。
+配置文件位于 `configs/ala12/teaching/`。
 
 ## 2.4 最小化 mdin
 
 `00_minimize.spg.toml`：
 
 ```toml
-md_name = "Ala12 extended minimization"
+md_name = "Ala12 minimization"
 mode = "minimization"
 step_limit = 5000
 default_in_file_prefix = "ALA12"
@@ -307,7 +298,7 @@ restart = 1000
 ## 2.7 运行三个阶段
 
 ```bash
-pixi run ala12-extended
+pixi run ala12-teaching
 ```
 
 该任务会构建 10 Å 水盒，并给每阶段设置 1800 s 超时。SPONGE 由第一部分安装的 Conda 包提供。
@@ -328,7 +319,7 @@ restart_velocity.txt   → start_velocity.txt
 检查报告：
 
 ```bash
-pixi run python -c "import json,pathlib; r=json.loads(pathlib.Path('runs/ala12-extended/report.json').read_text()); print('all_passed =',r['all_passed']); [print(x['stage'],x['passed'],x['wall_seconds']) for x in r['stages']]"
+pixi run python -c "import json,pathlib; r=json.loads(pathlib.Path('runs/ala12-teaching/report.json').read_text()); print('all_passed =',r['all_passed']); [print(x['stage'],x['passed'],x['wall_seconds']) for x in r['stages']]"
 ```
 
 ## 2.8 输出文件
@@ -345,23 +336,19 @@ restart_coordinate.txt 续算坐标
 restart_velocity.txt   续算速度
 ```
 
-总报告位于 `runs/ala12-extended/report.json`。
+总报告位于 `runs/ala12-teaching/report.json`。
 
 ## 2.9 热力学曲线
 
-```bash
-pixi run plot-extended
-```
-
-输出：
+仓库包含由 `reference` 档生成的热力学图：
 
 ```text
-results/figures/ala12_extended_thermodynamics.png
+results/figures/ala12_reference_thermodynamics.png
 ```
 
 参考结果：
 
-![Ala12 NVT 和 NPT 热力学曲线](results/figures/ala12_extended_thermodynamics.png)
+![Ala12 NVT 和 NPT 热力学曲线](results/figures/ala12_reference_thermodynamics.png)
 
 该图来自 10 Å TIP3P 水层体系：50 ps NVT 和 500 ps NPT。图中给出温度、势能、密度和压力；当前轨迹用于课堂分析，不作为折叠平衡结论。
 
@@ -374,8 +361,8 @@ results/figures/ala12_extended_thermodynamics.png
 ```python
 from Xponge.analysis import MdoutReader
 
-nvt = MdoutReader("runs/ala12-extended/01_nvt_heat/mdout.txt")
-npt = MdoutReader("runs/ala12-extended/02_npt/mdout.txt")
+nvt = MdoutReader("runs/ala12-teaching/01_nvt_heat/mdout.txt")
+npt = MdoutReader("runs/ala12-teaching/02_npt/mdout.txt")
 ```
 
 各列可按表头名称读取：
@@ -387,7 +374,7 @@ density = npt.density
 pressure = npt.pressure
 ```
 
-`scripts/analysis.py` 在 `MdoutReader` 外封装了一层 DataFrame，供 Matplotlib 绘图脚本使用。Notebook `notebooks/04_analysis_and_comparison.ipynb` 展示 Xponge 读取、二面角计算和 WHAM。
+`scripts/analysis.py` 在 `MdoutReader` 外封装了一层 DataFrame，供 Matplotlib 绘图脚本使用。本节和 3.6 节展示 Xponge 读取、二面角计算和 WHAM。
 
 ## 2.11 折叠分析
 
@@ -418,7 +405,7 @@ pressure = npt.pressure
 构建体系：
 
 ```bash
-pixi run build-smoke
+pixi run build-teaching
 ```
 
 φ/ψ 使用零基原子索引：
@@ -499,7 +486,7 @@ restart = 100000
 Normal MD 不添加偏置。运行器从 `mdcrd.dat` 独立计算 φ/ψ，并保存：
 
 ```text
-runs/alad-extended/normal-md/phi-psi-from-trajectory.txt
+runs/alad-reference/normal-md/phi-psi-from-trajectory.txt
 ```
 
 采样充分时，可从无偏占据概率计算：
@@ -552,15 +539,15 @@ atom = [6, 8, 14, 16]
 运行 Normal MD 和 MetaD：
 
 ```bash
-pixi run alad-extended
+pixi run alad-reference
 ```
 
 输出目录：
 
 ```text
-runs/alad-extended/equilibration/
-runs/alad-extended/normal-md/
-runs/alad-extended/meta/
+runs/alad-reference/equilibration/
+runs/alad-reference/normal-md/
+runs/alad-reference/meta/
 ```
 
 MetaD 主要输出：
@@ -608,7 +595,7 @@ U_bias(ψ) = 2w[1 - cos(ψ - ψ0)]
 U_bias(ψ) ≈ w(ψ - ψ0)^2
 ```
 
-Extended 设置：
+Reference 设置：
 
 | 项目 | 值 |
 |---|---:|
@@ -659,7 +646,7 @@ restart = 500000
 运行 Umbrella 和 Xponge WHAM：
 
 ```bash
-pixi run umbrella-extended
+pixi run umbrella-reference
 ```
 
 脚本从 `mdcrd.dat` 计算 ψ，丢弃前 20%，再调用 `Xponge.analysis.wham.WHAM`。
@@ -667,15 +654,15 @@ pixi run umbrella-extended
 输出：
 
 ```text
-runs/umbrella-extended/window-00/ ... window-23/
-runs/umbrella-extended/wham.dat
-runs/umbrella-extended/report.json
+runs/umbrella-reference/window-00/ ... window-23/
+runs/umbrella-reference/wham.dat
+runs/umbrella-reference/report.json
 ```
 
 查看窗口状态和重叠：
 
 ```bash
-pixi run python -c "import json,pathlib; r=json.loads(pathlib.Path('runs/umbrella-extended/report.json').read_text()); print('execution_passed =',r['execution_passed']); print('windows =',r['window_count']); print('overlap =',r['analysis'].get('adjacent_histogram_overlap')); print('WHAM finite fraction =',r['analysis'].get('wham_finite_fraction'))"
+pixi run python -c "import json,pathlib; r=json.loads(pathlib.Path('runs/umbrella-reference/report.json').read_text()); print('execution_passed =',r['execution_passed']); print('windows =',r['window_count']); print('overlap =',r['analysis'].get('adjacent_histogram_overlap')); print('WHAM finite fraction =',r['analysis'].get('wham_finite_fraction'))"
 ```
 
 检查相邻窗口、`+π/-π` 首尾窗口和各窗口中心跟随情况。弱重叠区域需要补窗或调整 `w`。
@@ -683,19 +670,19 @@ pixi run python -c "import json,pathlib; r=json.loads(pathlib.Path('runs/umbrell
 ## 3.6 作图和数据处理
 
 ```bash
-pixi run plot-extended
+pixi run plot-reference
 ```
 
 输出：
 
 ```text
-results/figures/alad_extended_sampling_comparison.png
-results/extended-summary.json
+results/figures/alad_reference_sampling_comparison.png
+results/reference-summary.json
 ```
 
 参考结果：
 
-![丙氨酸二肽三种方法的采样、MetaD 二维面和 WHAM PMF](results/figures/alad_extended_sampling_comparison.png)
+![丙氨酸二肽三种方法的采样、MetaD 二维面和 WHAM PMF](results/figures/alad_reference_sampling_comparison.png)
 
 上排依次为 Normal MD、MetaD 和 Umbrella 的 φ/ψ 采样点。下排为 MetaD 的 `-Vbias` Ramachandran 诊断面、Umbrella 窗口 ψ 分布和 Xponge WHAM 得到的一维 ψ PMF。Umbrella 点的颜色表示窗口中心 ψ0。Ramachandran 面中深色为低相对自由能，浅色为高相对自由能。
 
@@ -732,7 +719,7 @@ import numpy as np
 import MDAnalysis as mda
 import Xponge.analysis.md_analysis  # 注册 SPONGE 拓扑和轨迹格式
 
-case = "runs/alad-extended/normal-md"
+case = "runs/alad-reference/normal-md"
 u = mda.Universe(f"{case}/ALAD_mass.txt", f"{case}/mdcrd.dat",
                  box=[999, 999, 999, 90, 90, 90])
 phi_atoms = u.atoms[[4, 6, 8, 14]]

@@ -47,7 +47,7 @@ def build(profile: str, output_root: Path) -> dict:
     Xponge.save_sponge_input(alad, "ALAD", dirname=str(alad_dir))
 
     ala12 = Xponge.get_peptide_from_sequence("AAAAAAAAAAAA")
-    padding = 5.0 if profile == "smoke" else 10.0
+    padding = 10.0
     ala12 = Xponge.add_solvent_box(ala12, WAT, padding)  # noqa: F821
     Xponge.save_pdb(ala12, str(ala12_dir / "ALA12.pdb"))
     Xponge.save_sponge_input(ala12, "ALA12", dirname=str(ala12_dir))
@@ -72,7 +72,9 @@ def build(profile: str, output_root: Path) -> dict:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--profile", choices=("smoke", "teaching"), default="smoke")
+    parser.add_argument(
+        "--profile", choices=("teaching", "reference"), default="teaching"
+    )
     parser.add_argument("--output", type=Path, default=Path("data/generated"))
     return parser.parse_args()
 

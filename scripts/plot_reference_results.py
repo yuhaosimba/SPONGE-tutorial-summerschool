@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plot the extended Ala12 and ALAD runs with explicit diagnostics."""
+"""Plot the Ala12 and ALAD reference runs with explicit diagnostics."""
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def slope_per_ns(time_ps: np.ndarray, values: np.ndarray) -> float:
 
 
 def plot_ala12() -> dict:
-    run = ROOT / "runs/ala12-extended"
+    run = ROOT / "runs/ala12-reference"
     heat = read_mdout(run / "01_nvt_heat/mdout.txt")
     npt = read_mdout(run / "02_npt/mdout.txt")
     npt_t = first_column(npt, "time")
@@ -68,8 +68,8 @@ def plot_ala12() -> dict:
     axes[1, 1].set(title="NPT pressure", xlabel="time (ps)", ylabel="pressure (bar)")
     axes[1, 1].legend(fontsize=8)
 
-    fig.suptitle("Ala12 extended SPONGE run: 50 ps NVT + 500 ps NPT")
-    path = FIGURES / "ala12_extended_thermodynamics.png"
+    fig.suptitle("Ala12 SPONGE reference run: 50 ps NVT + 500 ps NPT")
+    path = FIGURES / "ala12_reference_thermodynamics.png"
     fig.savefig(path, dpi=220)
     plt.close(fig)
     npt_temp = first_column(npt, "temperature")
@@ -102,11 +102,11 @@ def cumulative_coverage(angles: np.ndarray, bins: int = 36) -> tuple[np.ndarray,
 
 
 def plot_alad() -> dict:
-    run = ROOT / "runs/alad-extended"
+    run = ROOT / "runs/alad-reference"
     normal = np.loadtxt(run / "normal-md/phi-psi-from-trajectory.txt")
     meta_angles = np.loadtxt(run / "meta/phi-psi-from-trajectory.txt")
     phi_grid, psi_grid, bias = read_metad_bias_grid(run / "meta/Meta_Potential.txt")
-    umbrella = ROOT / "runs/umbrella-extended"
+    umbrella = ROOT / "runs/umbrella-reference"
     umbrella_report = json.loads((umbrella / "report.json").read_text())
     wham = np.loadtxt(umbrella / "wham.dat")
     umbrella_angles = []
@@ -170,7 +170,7 @@ def plot_alad() -> dict:
     axes[1, 2].plot(wham[:, 0], wham[:, 1], lw=1.5)
     axes[1, 2].set(title="Xponge WHAM PMF", xlabel="psi (rad)", ylabel="relative F (kcal/mol)")
     fig.suptitle("Alanine dipeptide reference analysis: sampling, MetaD surface, and WHAM")
-    path = FIGURES / "alad_extended_sampling_comparison.png"
+    path = FIGURES / "alad_reference_sampling_comparison.png"
     fig.savefig(path, dpi=220)
     plt.close(fig)
 
@@ -203,7 +203,7 @@ def plot_alad() -> dict:
 def main() -> None:
     FIGURES.mkdir(parents=True, exist_ok=True)
     summary = {"ala12": plot_ala12(), "alad": plot_alad()}
-    path = ROOT / "results/extended-summary.json"
+    path = ROOT / "results/reference-summary.json"
     path.write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary, indent=2))
 

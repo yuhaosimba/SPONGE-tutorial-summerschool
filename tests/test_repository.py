@@ -11,17 +11,10 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_required_tutorial_files_exist():
     required = [
         "README.md",
-        "OUTLINE.md",
         "pixi.toml",
-        "notebooks/00_environment.ipynb",
-        "notebooks/01_ala12_explicit_solvent.ipynb",
-        "notebooks/02_alad_sampling.ipynb",
-        "notebooks/03_umbrella_wham.ipynb",
-        "notebooks/04_analysis_and_comparison.ipynb",
-        "notebooks/05_observational_results.ipynb",
         "LECTURE_NOTES.md",
-        "results/figures/ala12_extended_thermodynamics.png",
-        "results/figures/alad_extended_sampling_comparison.png",
+        "results/figures/ala12_reference_thermodynamics.png",
+        "results/figures/alad_reference_sampling_comparison.png",
         "results/figures/alad_metad_potential_surface.png",
         "configs/alad/cv-normal.toml",
         "configs/alad/cv-umbrella.toml",
@@ -29,19 +22,6 @@ def test_required_tutorial_files_exist():
     ]
     missing = [name for name in required if not (ROOT / name).is_file()]
     assert not missing, f"missing tutorial files: {missing}"
-
-
-def test_notebooks_are_clean_and_have_tutorial_sections():
-    for path in sorted((ROOT / "notebooks").glob("*.ipynb")):
-        notebook = json.loads(path.read_text(encoding="utf-8"))
-        assert notebook["nbformat"] == 4
-        assert notebook["cells"]
-        text = "\n".join(
-            "".join(cell.get("source", [])) for cell in notebook["cells"]
-        )
-        assert "学习目标" in text
-        assert "练习" in text
-        assert all(not cell.get("outputs") for cell in notebook["cells"] if cell["cell_type"] == "code")
 
 
 def test_generated_system_summary_when_present():
@@ -53,42 +33,46 @@ def test_generated_system_summary_when_present():
     assert summary["ala12"]["residue_count"] > 12
 
 
-def test_extended_cpu_reports_when_present():
-    protocol = ROOT / "runs/ala12-smoke/report.json"
+def test_reference_reports_when_present():
+    protocol = ROOT / "runs/ala12-reference/report.json"
     if protocol.exists():
         report = json.loads(protocol.read_text())
         assert report["all_passed"] is True
-        assert len(report["stages"]) == 4
-    umbrella = ROOT / "runs/umbrella-smoke/report.json"
+        assert len(report["stages"]) == 3
+    umbrella = ROOT / "runs/umbrella-reference/report.json"
     if umbrella.exists():
         report = json.loads(umbrella.read_text())
         assert report["execution_passed"] is True
         assert report["analysis"]["scientifically_converged"] is False
 
 
-def test_runtime_report_when_present():
-    path = ROOT / "runs" / "runtime-smoke" / "report.json"
-    if not path.exists():
-        return
-    report = json.loads(path.read_text(encoding="utf-8"))
-    assert report["binary_check"]["backend"] in {
-        "accelerator",
-        "cpu-or-static-accelerator",
-        "not-determined",
-    }
-    assert report["all_passed"] is True
-    assert {case["case"] for case in report["cases"]} == {
-        "ala12-nvt",
-        "alad-normal",
-        "alad-umbrella",
-        "alad-meta",
-    }
-
-
 def test_all_committed_toml_files_parse():
     for path in ROOT.rglob("*.toml"):
         if ".pixi" not in path.parts:
             tomllib.loads(path.read_text(encoding="utf-8"))
+
+
+def test_only_teaching_and_reference_profiles_are_exposed():
+    pixi = tomllib.loads((ROOT / "pixi.toml").read_text(encoding="utf-8"))
+    task_names = set(pixi["tasks"])
+    profile_tasks = {
+        name for name in task_names
+        if name.startswith(("build-", "ala12-", "alad-", "umbrella-"))
+    }
+    assert profile_tasks == {
+        "build-teaching",
+        "build-reference",
+        "ala12-teaching",
+        "ala12-reference",
+        "alad-teaching",
+        "alad-reference",
+        "umbrella-teaching",
+        "umbrella-reference",
+    }
+    config_dirs = {
+        path.name for path in (ROOT / "configs/ala12").iterdir() if path.is_dir()
+    }
+    assert config_dirs == {"teaching"}
 
 
 def test_binary_conda_install_is_the_documented_default():
@@ -121,8 +105,8 @@ def test_mdin_constraints_use_grouped_toml_layout():
     assert constrained
 
 
-def test_extended_ala12_matches_lecture_protocol():
-    config_dir = ROOT / "configs" / "ala12" / "extended"
+def test_teaching_ala12_matches_lecture_protocol():
+    config_dir = ROOT / "configs" / "ala12" / "teaching"
     assert {path.name for path in config_dir.glob("*.spg.toml")} == {
         "00_minimize.spg.toml",
         "01_nvt_heat.spg.toml",
