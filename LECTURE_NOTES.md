@@ -864,21 +864,36 @@ Umbrella：比较各窗口时间分块、相邻重叠和首尾重叠，检查 PM
 
 ## 课后拓展：EDIP 硅体系
 
-硅体系不在课堂运行。感兴趣的同学可使用 Xponge 构建 3 × 3 × 3 金刚石硅超胞，并用 SPONGE/EDIP 比较完整晶体与单空位体系。300、900 和 1200 K 的定体积 NVT 作业分析 RDF、第一配位壳键角和热力学量：
+硅体系不在课堂运行。感兴趣的同学可使用 Xponge 构建 3 × 3 × 3 金刚石硅超胞，并用 SPONGE/EDIP 完成三项分析。
+
+### 1. 0 K 势能与空位形成能
+
+对完整晶体和单空位体系进行能量最小化，计算完整晶体结合能、未弛豫和弛豫后空位形成能，并与 EDIP 原论文比较。这里的 0 K 能量是经典势能，不包含量子零点振动能。
 
 ```bash
-pixi run si-nvt-run
-pixi run si-nvt-analysis
+pixi run si-0k-run
+pixi run si-0k-analysis
 ```
 
-进一步可在 1200、1350 和 1500 K 计算空位 MSD、扩散系数和 Arrhenius 迁移能垒：
+### 2. NVT 局域结构
+
+在 300、900 和 1200 K 对完整晶体和单空位体系进行定体积 NVT 模拟，分析 Si–Si RDF 和第一配位壳 Si–Si–Si 键角分布。温度、压力和势能只用于平衡与数值稳定性检查。
 
 ```bash
-pixi run si-vacancy-mobility-run
-pixi run si-vacancy-mobility-analysis
+pixi run si-nvt-structure-run
+pixi run si-nvt-structure-analysis
 ```
 
-主要结果为 `results/figures/si_nvt_local_structure.png` 和 `results/figures/si_vacancy_mobility.png`。0 K 静态势能、空位形成能、输入参数和结果边界见 `extensions/si_edip/README.md`。
+### 3. 高温空位扩散
+
+在 1200、1350 和 1500 K 计算空位 MSD、扩散系数和 Arrhenius 迁移能垒：
+
+```bash
+pixi run si-vacancy-diffusion-run
+pixi run si-vacancy-diffusion-analysis
+```
+
+三张主图为 `si_0k_energy_analysis.png`、`si_nvt_local_structure.png` 和 `si_vacancy_diffusion.png`。每节均有独立的运行脚本和分析脚本，输入参数、计算方法和结果边界见 `extensions/si_edip/README.md`。
 
 
 

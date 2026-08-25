@@ -10,7 +10,13 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from analyze_si_nvt_study import K_B_EV, load_positions, minimum_image, time_origin_msd, vacancy_track
+from si_analysis_common import (
+    K_B_EV,
+    load_positions,
+    minimum_image,
+    time_origin_msd,
+    vacancy_track,
+)
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -28,33 +34,24 @@ def diffusion_from_unwrapped(unwrapped: np.ndarray, frame_ps: float) -> float | 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--run-root", type=Path, default=ROOT / "runs/si-vacancy-mobility")
-    parser.add_argument("--extra-run-root", type=Path, action="append", default=[])
+    parser.add_argument("--run-root", type=Path, default=ROOT / "runs/si-vacancy-diffusion")
     parser.add_argument("--output", type=Path, default=EXTENSION_ROOT / "results")
     args = parser.parse_args()
-    run_roots = [args.run_root.resolve()]
-    default_extra = ROOT / "runs/si-vacancy-mobility-1350"
-    run_roots.extend(path.resolve() for path in args.extra_run_root)
-    if default_extra.exists() and default_extra.resolve() not in run_roots:
-        run_roots.append(default_extra.resolve())
+    run_root = args.run_root.resolve()
     output = args.output.resolve()
     figure_dir = output / "figures"
     figure_dir.mkdir(parents=True, exist_ok=True)
 
-    run_reports = [json.loads((path / "run-report.json").read_text()) for path in run_roots]
-    case_roots = {}
-    for path, report in zip(run_roots, run_reports):
-        for temperature in report["protocol"]["temperatures_K"]:
-            case_roots[temperature] = path
-    temperatures = sorted(case_roots)
-    frame_ps = run_reports[0]["protocol"]["frame_interval_ps"]
-    ideal_sites = np.loadtxt(run_roots[0] / "topology/ideal_sites.txt")
+    report = json.loads((run_root / "run-report.json").read_text(encoding="utf-8"))
+    temperatures = report["protocol"]["temperatures_K"]
+    frame_ps = report["protocol"]["frame_interval_ps"]
+    ideal_sites = np.loadtxt(run_root / "topology/ideal_sites.txt")
     vacancy_reference = np.loadtxt(
-        run_roots[0] / "topology/vacancy/vacancy_coordinate.txt", skiprows=1, max_rows=215
+        run_root / "topology/vacancy/vacancy_coordinate.txt", skiprows=1, max_rows=215
     )
     results = {}
     for temperature in temperatures:
-        case = case_roots[temperature] / f"{temperature}K/vacancy/production"
+        case = run_root / f"{temperature}K/vacancy/production"
         positions, box = load_positions(case, "vacancy")
         finite = np.isfinite(positions).all(axis=(1, 2))
         if not finite.all():
@@ -66,7 +63,6 @@ def main() -> int:
                 "mean_jump_distance_A": None,
                 "MSD_diffusion_cm2_s": None,
                 "uncorrelated_jump_diffusion_cm2_s": None,
-                "mobility_D_over_kBT_cm2_per_eV_s": None,
                 "fit_status": "invalid: non-finite trajectory coordinates",
                 "site_indices": np.array([], dtype=int),
                 "lag_time_ps": np.array([]),
@@ -74,7 +70,7 @@ def main() -> int:
             }
             continue
         track = vacancy_track(
-            positions, ideal_sites, box, frame_ps, temperature, vacancy_reference
+            positions, ideal_sites, box, frame_ps, vacancy_reference
         )
         sites = track["site_indices"]
         change_frames = track["jump_frame_indices"]
@@ -98,7 +94,6 @@ def main() -> int:
             "diffusion_block_mean_cm2_s": float(np.mean(block_values)) if block_values else None,
             "diffusion_block_se_cm2_s": float(np.std(block_values, ddof=1) / np.sqrt(len(block_values))) if len(block_values) > 1 else None,
             "uncorrelated_jump_diffusion_cm2_s": jump_diffusion,
-            "mobility_D_over_kBT_cm2_per_eV_s": track["mobility_D_over_kBT_cm2_per_eV_s"],
             "fit_status": track["fit_status"],
             "site_indices": sites,
             "lag_time_ps": track["lag_time_ps"],
@@ -142,7 +137,7 @@ def main() -> int:
                  transform=axes[1].transAxes, fontsize=8, color="0.25")
     axes[1].legend(frameon=False, fontsize=8)
     fig.suptitle("EDIP silicon vacancy dynamics at fixed volume", fontsize=14)
-    fig.savefig(figure_dir / "si_vacancy_mobility.png", dpi=180)
+    fig.savefig(figure_dir / "si_vacancy_diffusion.png", dpi=180)
     plt.close(fig)
 
     serializable = {}
@@ -155,8 +150,8 @@ def main() -> int:
         "method": {
             "ensemble": "NVT",
             "box_length_A": 16.29,
-            "equilibration_ps": run_reports[0]["protocol"]["equilibration_ps"],
-            "production_ps": run_reports[0]["protocol"]["production_ps"],
+            "equilibration_ps": report["protocol"]["equilibration_ps"],
+            "production_ps": report["protocol"]["production_ps"],
             "note": "D_v is a point-defect diffusivity, not the equilibrium silicon self-diffusion coefficient",
         },
         "temperatures": serializable,
@@ -164,7 +159,9 @@ def main() -> int:
         "arrhenius_prefactor_cm2_s": prefactor_cm2_s,
         "fit_caveat": "single trajectory per temperature; repeat independent seeds before quantitative use",
     }
-    (output / "si-vacancy-mobility.json").write_text(json.dumps(summary, indent=2) + "\n")
+    (output / "si-vacancy-diffusion.json").write_text(
+        json.dumps(summary, indent=2) + "\n", encoding="utf-8"
+    )
     print(json.dumps(summary, indent=2))
     return 0
 

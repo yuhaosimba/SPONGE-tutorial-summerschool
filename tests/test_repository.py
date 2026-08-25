@@ -54,9 +54,40 @@ def test_required_tutorial_files_exist():
         "inputs/alad/teaching/03_umbrella.spg.toml",
         "extensions/si_edip/inputs/minimization.mdin",
         "extensions/si_edip/inputs/nvt.mdin",
+        "extensions/si_edip/scripts/run_si_0k_energy.py",
+        "extensions/si_edip/scripts/analyze_si_0k_energy.py",
+        "extensions/si_edip/scripts/run_si_nvt_structure.py",
+        "extensions/si_edip/scripts/analyze_si_nvt_structure.py",
+        "extensions/si_edip/scripts/run_si_vacancy_diffusion.py",
+        "extensions/si_edip/scripts/analyze_si_vacancy_diffusion.py",
     ]
     missing = [name for name in required if not (ROOT / name).is_file()]
     assert not missing, f"missing tutorial files: {missing}"
+
+
+def test_si_extension_keeps_three_main_figures():
+    figure_dir = ROOT / "extensions/si_edip/results/figures"
+    assert {path.name for path in figure_dir.glob("*.png")} == {
+        "si_0k_energy_analysis.png",
+        "si_nvt_local_structure.png",
+        "si_vacancy_diffusion.png",
+    }
+
+
+def test_si_extension_exposes_three_run_analysis_pairs():
+    pixi = tomllib.loads((ROOT / "pixi.toml").read_text(encoding="utf-8"))
+    assert {name for name in pixi["tasks"] if name.startswith("si-")} == {
+        "si-0k-run",
+        "si-0k-analysis",
+        "si-nvt-structure-run",
+        "si-nvt-structure-analysis",
+        "si-vacancy-diffusion-run",
+        "si-vacancy-diffusion-analysis",
+    }
+    script_dir = ROOT / "extensions/si_edip/scripts"
+    assert not (script_dir / "run_si_nvt_study.py").exists()
+    assert not (script_dir / "analyze_si_nvt_study.py").exists()
+    assert not (script_dir / "analyze_si_vacancy_mobility.py").exists()
 
 
 def test_generated_system_summary_when_present():
@@ -250,7 +281,7 @@ def test_alad_cv_files_use_current_toml_layout():
 
 
 def test_si_mdin_templates_render_as_toml():
-    from extensions.si_edip.scripts.run_si_nvt_study import (
+    from extensions.si_edip.scripts.si_simulation_common import (
         minimization_mdin,
         nvt_mdin,
     )

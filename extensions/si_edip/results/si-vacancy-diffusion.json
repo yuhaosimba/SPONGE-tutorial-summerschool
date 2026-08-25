@@ -16,7 +16,6 @@
       "diffusion_block_mean_cm2_s": 2.0201756055390588e-05,
       "diffusion_block_se_cm2_s": 4.373104841201896e-06,
       "uncorrelated_jump_diffusion_cm2_s": 4.662300226776257e-05,
-      "mobility_D_over_kBT_cm2_per_eV_s": 0.0001685632617303894,
       "fit_status": "fit"
     },
     "1350": {
@@ -28,7 +27,6 @@
       "diffusion_block_mean_cm2_s": 3.1701919099329013e-05,
       "diffusion_block_se_cm2_s": 8.13493675791391e-06,
       "uncorrelated_jump_diffusion_cm2_s": 6.984236507766999e-05,
-      "mobility_D_over_kBT_cm2_per_eV_s": 0.00033954242583646914,
       "fit_status": "fit"
     },
     "1500": {
@@ -40,19 +38,7 @@
       "diffusion_block_mean_cm2_s": 4.8157321462476775e-05,
       "diffusion_block_se_cm2_s": 6.795699574502022e-06,
       "uncorrelated_jump_diffusion_cm2_s": 9.797587863327436e-05,
-      "mobility_D_over_kBT_cm2_per_eV_s": 0.0004033649658904155,
       "fit_status": "fit"
-    },
-    "1800": {
-      "frames": 5000,
-      "finite_frames": 3530,
-      "duration_ps": 500.0,
-      "jump_count": null,
-      "mean_jump_distance_A": null,
-      "MSD_diffusion_cm2_s": null,
-      "uncorrelated_jump_diffusion_cm2_s": null,
-      "mobility_D_over_kBT_cm2_per_eV_s": null,
-      "fit_status": "invalid: non-finite trajectory coordinates"
     }
   },
   "arrhenius_migration_energy_eV": 0.5744929693686597,

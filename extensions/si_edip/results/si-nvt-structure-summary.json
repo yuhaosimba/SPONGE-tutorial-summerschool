@@ -1,0 +1,16 @@
+{
+  "method": {
+    "ensemble": "NVT",
+    "temperature_schedule": "none",
+    "first_shell_cutoff_A": 2.8,
+    "sampled_frames_per_trajectory": 120
+  },
+  "records": [
+    {"temperature_target_K": 300, "system": "bulk", "frames": 1000, "temperature_mean_K": 300.6546753246753, "temperature_sd_K": 16.89408339388321, "pressure_mean_bar": 1768.3870329670328, "pressure_sd_bar": 231.2167523616918, "potential_mean_kcal_mol_cell": -22964.565284715285, "potential_sd_kcal_mol_cell": 10.641987123834388, "rdf_first_peak_A": 2.360777476429939, "first_shell_mean_A": 2.353348597069586},
+    {"temperature_target_K": 300, "system": "vacancy", "frames": 1000, "temperature_mean_K": 298.8965334665334, "temperature_sd_K": 17.017332366476506, "pressure_mean_bar": 3608.7032467532463, "pressure_sd_bar": 524.1185900333512, "potential_mean_kcal_mol_cell": -22784.127792207793, "potential_sd_kcal_mol_cell": 11.201376871651963, "rdf_first_peak_A": 2.348050913214683, "first_shell_mean_A": 2.351961863135908},
+    {"temperature_target_K": 900, "system": "bulk", "frames": 1000, "temperature_mean_K": 900.6703896103896, "temperature_sd_K": 51.161757834813024, "pressure_mean_bar": 3829.975854145854, "pressure_sd_bar": 674.7106113344407, "potential_mean_kcal_mol_cell": -22541.01125874126, "potential_sd_kcal_mol_cell": 33.54351545998098, "rdf_first_peak_A": 2.348050913214683, "first_shell_mean_A": 2.3587770431861337},
+    {"temperature_target_K": 900, "system": "vacancy", "frames": 1000, "temperature_mean_K": 900.3138761238761, "temperature_sd_K": 50.547654016389714, "pressure_mean_bar": 5550.75986013986, "pressure_sd_bar": 1100.4237064808174, "potential_mean_kcal_mol_cell": -22362.16160839161, "potential_sd_kcal_mol_cell": 34.75477457430115, "rdf_first_peak_A": 2.360777476429939, "first_shell_mean_A": 2.357445494358481},
+    {"temperature_target_K": 1200, "system": "bulk", "frames": 1000, "temperature_mean_K": 1199.2839960039958, "temperature_sd_K": 68.11586829084678, "pressure_mean_bar": 4129.941518481519, "pressure_sd_bar": 902.3170234967818, "potential_mean_kcal_mol_cell": -22306.5035964036, "potential_sd_kcal_mol_cell": 45.88361733835885, "rdf_first_peak_A": 2.360777476429939, "first_shell_mean_A": 2.3625953954644157},
+    {"temperature_target_K": 1200, "system": "vacancy", "frames": 1000, "temperature_mean_K": 1196.294815184815, "temperature_sd_K": 64.74726052730578, "pressure_mean_bar": 5816.267892107892, "pressure_sd_bar": 1409.9615313387285, "potential_mean_kcal_mol_cell": -22125.815174825177, "potential_sd_kcal_mol_cell": 47.21578633036212, "rdf_first_peak_A": 2.360777476429939, "first_shell_mean_A": 2.3614443804914163}
+  ]
+}
