@@ -9,6 +9,30 @@
 
 可直接发给学员的中文讲义见 [LECTURE_NOTES.md](LECTURE_NOTES.md)。
 
+## 课程安排
+
+课上运行短参数：
+
+```bash
+pixi run check-env
+pixi run build-systems
+pixi run ala12-teaching
+pixi run alad-teaching
+pixi run umbrella-teaching
+pixi run plot-teaching
+```
+
+课后运行延长参数并比较采样与收敛性：
+
+```bash
+pixi run ala12-reference
+pixi run alad-reference
+pixi run umbrella-reference
+pixi run plot-reference
+```
+
+具体参数、输出和检查项见讲义“课程安排”。
+
 ## 从零安装
 
 ### 1. 安装 Pixi
@@ -105,7 +129,10 @@ extensions/   独立拓展实验
 pixi run ala12-teaching
 pixi run alad-teaching
 pixi run umbrella-teaching
+pixi run plot-teaching
 ```
+
+Ala12 课堂任务使用 50 ps NVT 和 100 ps NPT。二肽课堂任务使用 200 ps Normal MD、200 ps MetaD 和 24 × 50 ps Umbrella。
 
 `reference` 用于重新生成仓库参考结果：
 
@@ -116,7 +143,7 @@ pixi run umbrella-reference
 pixi run plot-reference
 ```
 
-仓库中的 Ala12 参考图使用 10 Å teaching 水盒、50 ps NVT 和 250000 步（500 ps）NPT。ALAD 参考图使用 2 ns normal MD、2 ns 标准二维 MetaD，以及 24 × 500 ps 周期 Umbrella。
+仓库中的 Ala12 参考图使用相同的 10 Å 水盒、50 ps NVT 和 250000 步（500 ps）NPT。ALAD 参考图使用 2 ns normal MD、2 ns 标准二维 MetaD，以及 24 × 500 ps 周期 Umbrella。
 
 ![Ala12 NVT 和 NPT 热力学曲线](results/figures/ala12_reference_thermodynamics.png)
 

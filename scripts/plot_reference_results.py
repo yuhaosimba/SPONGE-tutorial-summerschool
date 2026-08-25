@@ -101,13 +101,24 @@ def cumulative_coverage(angles: np.ndarray, bins: int = 36) -> tuple[np.ndarray,
     return fractions, np.asarray(coverage)
 
 
-def plot_alad() -> dict:
-    run = ROOT / "runs/alad-reference"
+def format_duration(time_ps: float) -> str:
+    if time_ps >= 1000:
+        return f"{time_ps / 1000:g} ns"
+    return f"{time_ps:g} ps"
+
+
+def plot_alad(profile: str = "reference") -> dict:
+    run = ROOT / f"runs/alad-{profile}"
     normal = np.loadtxt(run / "normal-md/phi-psi-from-trajectory.txt")
     meta_angles = np.loadtxt(run / "meta/phi-psi-from-trajectory.txt")
     phi_grid, psi_grid, bias = read_metad_bias_grid(run / "meta/Meta_Potential.txt")
-    umbrella = ROOT / "runs/umbrella-reference"
+    alad_report = json.loads((run / "report.json").read_text())
+    production_ps = alad_report["settings"]["production_steps"] * 0.001
+    production_label = format_duration(production_ps)
+    umbrella = ROOT / f"runs/umbrella-{profile}"
     umbrella_report = json.loads((umbrella / "report.json").read_text())
+    umbrella_ps = umbrella_report["step_limit"] * 0.001
+    umbrella_label = format_duration(umbrella_ps)
     wham = np.loadtxt(umbrella / "wham.dat")
     umbrella_angles = []
     for index in range(umbrella_report["window_count"]):
@@ -122,12 +133,12 @@ def plot_alad() -> dict:
 
     fig, axes = plt.subplots(2, 3, figsize=(15, 8), constrained_layout=True)
     axes[0, 0].scatter(np.degrees(normal[:, 0]), np.degrees(normal[:, 1]), s=3, alpha=0.25)
-    axes[0, 0].set(title="Normal MD (2 ns)", xlabel="phi (deg)", ylabel="psi (deg)", xlim=(-180, 180), ylim=(-180, 180))
+    axes[0, 0].set(title=f"Normal MD ({production_label})", xlabel="phi (deg)", ylabel="psi (deg)", xlim=(-180, 180), ylim=(-180, 180))
     axes[0, 1].scatter(
         np.degrees(meta_angles[:, 0]), np.degrees(meta_angles[:, 1]), s=3,
         alpha=0.28, color="#e07a1f",
     )
-    axes[0, 1].set(title="Standard MetaD (2 ns)", xlabel="phi (deg)", ylabel="psi (deg)", xlim=(-180, 180), ylim=(-180, 180))
+    axes[0, 1].set(title=f"Standard MetaD ({production_label})", xlabel="phi (deg)", ylabel="psi (deg)", xlim=(-180, 180), ylim=(-180, 180))
 
     umbrella_color = plt.cm.ScalarMappable(
         norm=plt.Normalize(-180.0, 180.0), cmap="twilight"
@@ -139,7 +150,7 @@ def plot_alad() -> dict:
             alpha=0.18, color=umbrella_color.to_rgba(center_degree),
         )
     axes[0, 2].set(
-        title="Umbrella sampling (24 x 500 ps)", xlabel="phi (deg)", ylabel="psi (deg)",
+        title=f"Umbrella sampling ({umbrella_report['window_count']} x {umbrella_label})", xlabel="phi (deg)", ylabel="psi (deg)",
         xlim=(-180, 180), ylim=(-180, 180),
     )
     fig.colorbar(
@@ -156,25 +167,38 @@ def plot_alad() -> dict:
         aspect="auto", cmap="magma", vmin=0,
         vmax=float(np.nanmax(diagnostic_surface)),
     )
-    axes[1, 0].set(title="MetaD -Vbias Ramachandran surface", xlabel="phi (deg)", ylabel="psi (deg)")
+    axes[1, 0].set(title="MetaD -Vbias diagnostic (not converged)", xlabel="phi (deg)", ylabel="psi (deg)")
     fig.colorbar(image, ax=axes[1, 0], label="relative diagnostic (kcal/mol)")
 
     _, normal_cov = cumulative_coverage(normal)
     _, meta_cov = cumulative_coverage(meta_angles)
 
     bins = np.linspace(-np.pi, np.pi, 73)
-    for angles in umbrella_angles:
+    for index, angles in enumerate(umbrella_angles):
         values = angles[:, 1]
-        axes[1, 1].hist(values, bins=bins, density=True, histtype="step", lw=0.7, alpha=0.75)
-    axes[1, 1].set(title="24 umbrella windows (500 ps each)", xlabel="psi (rad)", ylabel="density")
-    axes[1, 2].plot(wham[:, 0], wham[:, 1], lw=1.5)
+        center_degree = np.degrees(umbrella_report["windows"][index]["center"])
+        axes[1, 1].hist(
+            values, bins=bins, density=True, histtype="step", lw=0.8,
+            alpha=0.85, color=umbrella_color.to_rgba(center_degree),
+        )
+    overlaps = np.asarray(umbrella_report["analysis"]["adjacent_histogram_overlap"])
+    axes[1, 1].set(title=f"{umbrella_report['window_count']} windows ({umbrella_label} each)", xlabel="psi (rad)", ylabel="density")
+    axes[1, 1].text(
+        0.03, 0.96, f"adjacent overlap: min {overlaps.min():.3f}, mean {overlaps.mean():.3f}",
+        transform=axes[1, 1].transAxes, va="top", fontsize=8,
+        bbox={"facecolor": "white", "edgecolor": "#9ca3af", "alpha": 0.85},
+    )
+    axes[1, 2].plot(wham[:, 0], wham[:, 1], lw=1.5, color="#2f6f9f")
     axes[1, 2].set(title="Xponge WHAM PMF", xlabel="psi (rad)", ylabel="relative F (kcal/mol)")
-    fig.suptitle("Alanine dipeptide reference analysis: sampling, MetaD surface, and WHAM")
-    path = FIGURES / "alad_reference_sampling_comparison.png"
+    fig.suptitle(
+        f"Vacuum alanine dipeptide — {profile} mode\n"
+        f"{production_label} Normal MD and MetaD; "
+        f"{umbrella_report['window_count']} × {umbrella_label} Umbrella"
+    )
+    path = FIGURES / f"alad_{profile}_sampling_comparison.png"
     fig.savefig(path, dpi=220)
     plt.close(fig)
 
-    overlaps = np.asarray(umbrella_report["analysis"]["adjacent_histogram_overlap"])
     center_mad = []
     for index, window in enumerate(umbrella_report["windows"]):
         values = np.loadtxt(umbrella / f"window-{index:02d}/psi-from-trajectory.txt", ndmin=1)
@@ -202,7 +226,7 @@ def plot_alad() -> dict:
 
 def main() -> None:
     FIGURES.mkdir(parents=True, exist_ok=True)
-    summary = {"ala12": plot_ala12(), "alad": plot_alad()}
+    summary = {"ala12": plot_ala12(), "alad": plot_alad("reference")}
     path = ROOT / "results/reference-summary.json"
     path.write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary, indent=2))

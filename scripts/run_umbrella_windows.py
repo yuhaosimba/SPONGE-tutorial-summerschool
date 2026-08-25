@@ -7,18 +7,36 @@ import argparse
 import json
 import os
 import shutil
-import subprocess
 import time
 from pathlib import Path
 
 import numpy as np
 
-from analysis import VACUUM_BOX, dihedral_series, histogram_overlap, load_sponge_universe
+try:
+    from .analysis import (
+        VACUUM_BOX,
+        dihedral_series,
+        histogram_overlap,
+        load_sponge_universe,
+    )
+    from .run_utils import add_stream_output_argument, run_command
+except ImportError:
+    from analysis import (
+        VACUUM_BOX,
+        dihedral_series,
+        histogram_overlap,
+        load_sponge_universe,
+    )
+    from run_utils import add_stream_output_argument, run_command
 
 
 ROOT = Path(__file__).resolve().parents[1]
 TOPOLOGY = ROOT / "data/generated/alad"
 PSI_ATOMS = (6, 8, 14, 16)
+PROFILES = {
+    "teaching": {"window_count": 24, "step_limit": 50_000, "interval": 100},
+    "reference": {"window_count": 24, "step_limit": 500_000, "interval": 500},
+}
 
 
 def render_cv(reference: float, weight: float) -> str:
@@ -79,21 +97,23 @@ restart = {step_limit}
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--profile", choices=("teaching", "reference"), default="teaching"
+        "--profile", choices=tuple(PROFILES), default="teaching"
     )
     parser.add_argument("--sponge")
     parser.add_argument("--timeout", type=int, default=300)
     parser.add_argument("--omp-threads", type=int, default=1)
+    add_stream_output_argument(parser)
     args = parser.parse_args()
     sponge = Path(args.sponge or os.environ.get("SPONGE_BIN") or shutil.which("SPONGE") or "")
     if not sponge.is_file():
         raise SystemExit("SPONGE not found")
     if not TOPOLOGY.exists():
-        raise SystemExit("Run scripts/build_systems.py first")
+        raise SystemExit("Run 'pixi run build-systems' first")
 
-    window_count = {"teaching": 12, "reference": 24}[args.profile]
-    step_limit = {"teaching": 50_000, "reference": 500_000}[args.profile]
-    interval = {"teaching": 100, "reference": 500}[args.profile]
+    settings = PROFILES[args.profile]
+    window_count = settings["window_count"]
+    step_limit = settings["step_limit"]
+    interval = settings["interval"]
     weight = 10.0
     centers = np.linspace(-np.pi, np.pi, window_count, endpoint=False)
     run_root = ROOT / "runs" / f"umbrella-{args.profile}"
@@ -116,9 +136,17 @@ def main() -> int:
         started = time.monotonic()
         run_environment = os.environ.copy()
         run_environment["OMP_NUM_THREADS"] = str(args.omp_threads)
-        completed = subprocess.run(
-            [str(sponge.resolve()), "-mdin", "mdin.spg.toml"], cwd=case_dir,
-            check=False, capture_output=True, text=True, timeout=args.timeout,
+        if args.stream_output:
+            print(
+                f"\n=== Umbrella window {index + 1}/{window_count}: "
+                f"psi0={center:.6f} rad ===",
+                flush=True,
+            )
+        completed = run_command(
+            [str(sponge.resolve()), "-mdin", "mdin.spg.toml"],
+            cwd=case_dir,
+            timeout=args.timeout,
+            stream_output=args.stream_output,
             env=run_environment,
         )
         passed = completed.returncode == 0 and (case_dir / "mdcrd.dat").exists()

@@ -1,11 +1,36 @@
 from __future__ import annotations
 
+import argparse
 import json
+import sys
 import tomllib
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_stream_output_is_enabled_by_default():
+    from scripts.run_utils import add_stream_output_argument
+
+    parser = argparse.ArgumentParser()
+    add_stream_output_argument(parser)
+    assert parser.parse_args([]).stream_output is True
+    assert parser.parse_args(["--no-stream-output"]).stream_output is False
+
+
+def test_streaming_runner_forwards_and_records_output(tmp_path, capsys):
+    from scripts.run_utils import run_command
+
+    result = run_command(
+        [sys.executable, "-c", "print('SPONGE live output')"],
+        cwd=tmp_path,
+        timeout=10,
+        stream_output=True,
+    )
+    assert "SPONGE live output" in capsys.readouterr().out
+    assert result.returncode == 0
+    assert result.stdout_tail == ["SPONGE live output"]
 
 
 def test_required_tutorial_files_exist():
@@ -15,6 +40,7 @@ def test_required_tutorial_files_exist():
         "LECTURE_NOTES.md",
         "results/figures/ala12_reference_thermodynamics.png",
         "results/figures/alad_reference_sampling_comparison.png",
+        "results/figures/alad_teaching_sampling_comparison.png",
         "results/figures/alad_metad_potential_surface.png",
         "configs/alad/cv-normal.toml",
         "configs/alad/cv-umbrella.toml",
@@ -60,8 +86,7 @@ def test_only_teaching_and_reference_profiles_are_exposed():
         if name.startswith(("build-", "ala12-", "alad-", "umbrella-"))
     }
     assert profile_tasks == {
-        "build-teaching",
-        "build-reference",
+        "build-systems",
         "ala12-teaching",
         "ala12-reference",
         "alad-teaching",
@@ -73,6 +98,10 @@ def test_only_teaching_and_reference_profiles_are_exposed():
         path.name for path in (ROOT / "configs/ala12").iterdir() if path.is_dir()
     }
     assert config_dirs == {"teaching"}
+    overrides = tomllib.loads(
+        (ROOT / "configs/ala12/reference-overrides.toml").read_text()
+    )
+    assert overrides["02_npt"]["step_limit"] == 250000
 
 
 def test_binary_conda_install_is_the_documented_default():
@@ -118,7 +147,7 @@ def test_teaching_ala12_matches_lecture_protocol():
 
     assert minimize["write"]["interval"]["restart"] == 1000
     assert nvt["target_temperature"] == 300.0
-    assert npt["step_limit"] == 250000
+    assert npt["step_limit"] == 50000
     for dynamics in (nvt, npt):
         intervals = dynamics["write"]["interval"]
         assert intervals["information"] == 500
@@ -128,6 +157,31 @@ def test_teaching_ala12_matches_lecture_protocol():
         assert "cutoff" not in dynamics
         assert dynamics["thermostat"]["mode"] == "middle_langevin"
     assert npt["barostat"]["mode"] == "andersen_barostat"
+    assert "print_pressure" not in npt
+
+
+def test_ala12_profile_config_materialization(tmp_path):
+    from scripts.run_ala12_protocol import write_stage_config
+
+    teaching = tmp_path / "teaching.toml"
+    reference = tmp_path / "reference.toml"
+    write_stage_config("teaching", "02_npt", teaching)
+    write_stage_config("reference", "02_npt", reference)
+
+    assert tomllib.loads(teaching.read_text())["step_limit"] == 50000
+    assert tomllib.loads(reference.read_text())["step_limit"] == 250000
+
+
+def test_teaching_umbrella_uses_short_24_window_profile():
+    from scripts.run_umbrella_windows import PROFILES
+
+    assert PROFILES["teaching"] == {
+        "window_count": 24,
+        "step_limit": 50000,
+        "interval": 100,
+    }
+    assert PROFILES["reference"]["window_count"] == 24
+    assert PROFILES["reference"]["step_limit"] == 500000
 
 
 def test_alad_cv_files_use_current_toml_layout():

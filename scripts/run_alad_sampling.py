@@ -7,13 +7,17 @@ import argparse
 import json
 import os
 import shutil
-import subprocess
 import time
 from pathlib import Path
 
 import numpy as np
 
-from analysis import VACUUM_BOX, dihedral_series, load_sponge_universe
+try:
+    from .analysis import VACUUM_BOX, dihedral_series, load_sponge_universe
+    from .run_utils import add_stream_output_argument, run_command
+except ImportError:
+    from analysis import VACUUM_BOX, dihedral_series, load_sponge_universe
+    from run_utils import add_stream_output_argument, run_command
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,6 +45,7 @@ def run_case(
     mdin_text: str,
     cv_text: str,
     timeout: int,
+    stream_output: bool,
     start_from: Path | None = None,
 ) -> dict:
     case_dir = run_root / name
@@ -51,16 +56,20 @@ def run_case(
         shutil.copy2(start_from / "restart_coordinate.txt", case_dir / "start_coordinate.txt")
         shutil.copy2(start_from / "restart_velocity.txt", case_dir / "start_velocity.txt")
     started = time.monotonic()
-    completed = subprocess.run(
-        [str(sponge), "-mdin", "mdin.spg.toml"], cwd=case_dir,
-        capture_output=True, text=True, check=False, timeout=timeout,
+    if stream_output:
+        print(f"\n=== Alanine dipeptide: {name} ===", flush=True)
+    completed = run_command(
+        [str(sponge), "-mdin", "mdin.spg.toml"],
+        cwd=case_dir,
+        timeout=timeout,
+        stream_output=stream_output,
     )
     passed = completed.returncode == 0 and (case_dir / "mdcrd.dat").exists()
     result = {
         "case": name, "passed": passed, "returncode": completed.returncode,
         "wall_seconds": round(time.monotonic() - started, 3),
-        "stdout_tail": completed.stdout.splitlines()[-8:],
-        "stderr_tail": completed.stderr.splitlines()[-8:],
+        "stdout_tail": completed.stdout_tail,
+        "stderr_tail": completed.stderr_tail,
     }
     if passed:
         universe = load_sponge_universe(
@@ -118,6 +127,7 @@ def main() -> int:
     parser.add_argument("--profile", choices=tuple(PROFILES), default="teaching")
     parser.add_argument("--sponge")
     parser.add_argument("--timeout", type=int, default=3600)
+    add_stream_output_argument(parser)
     args = parser.parse_args()
     sponge_raw = args.sponge or os.environ.get("SPONGE_BIN") or shutil.which("SPONGE")
     if not sponge_raw:
@@ -134,7 +144,7 @@ def main() -> int:
     equil_result = run_case(
         sponge, run_root, "equilibration",
         mdin("shared equilibration", settings["equil_steps"], settings["interval"], False),
-        normal_cv, args.timeout,
+        normal_cv, args.timeout, args.stream_output,
     )
     results = [equil_result]
     if equil_result["passed"]:
@@ -143,12 +153,12 @@ def main() -> int:
             run_case(
                 sponge, run_root, "normal-md",
                 mdin("normal MD", settings["production_steps"], settings["interval"], True),
-                normal_cv, args.timeout, equil_dir,
+                normal_cv, args.timeout, args.stream_output, equil_dir,
             ),
             run_case(
                 sponge, run_root, "meta",
                 mdin("standard metadynamics", settings["production_steps"], settings["interval"], True),
-                meta_cv, args.timeout, equil_dir,
+                meta_cv, args.timeout, args.stream_output, equil_dir,
             ),
         ])
     report = {

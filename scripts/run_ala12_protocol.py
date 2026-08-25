@@ -6,10 +6,16 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
-import subprocess
 import time
+import tomllib
 from pathlib import Path
+
+try:
+    from .run_utils import add_stream_output_argument, run_command
+except ImportError:
+    from run_utils import add_stream_output_argument, run_command
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,6 +24,7 @@ STAGES_BY_PROFILE = {
     "teaching": ("00_minimize", "01_nvt_heat", "02_npt"),
     "reference": ("00_minimize", "01_nvt_heat", "02_npt"),
 }
+REFERENCE_OVERRIDES = ROOT / "configs/ala12/reference-overrides.toml"
 
 
 def resolve_sponge(value: str | None) -> Path:
@@ -33,6 +40,19 @@ def copy_topology(destination: Path) -> None:
         shutil.copy2(source, destination / source.name)
 
 
+def write_stage_config(profile: str, stage: str, destination: Path) -> None:
+    source = ROOT / "configs" / "ala12" / "teaching" / f"{stage}.spg.toml"
+    text = source.read_text(encoding="utf-8")
+    if profile == "reference":
+        overrides = tomllib.loads(REFERENCE_OVERRIDES.read_text(encoding="utf-8"))
+        for key, value in overrides.get(stage, {}).items():
+            pattern = rf"(?m)^{re.escape(key)}\s*=.*$"
+            text, count = re.subn(pattern, f"{key} = {value}", text)
+            if count != 1:
+                raise ValueError(f"cannot apply {stage}.{key} reference override")
+    destination.write_text(text, encoding="utf-8")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -40,9 +60,10 @@ def main() -> int:
     )
     parser.add_argument("--sponge")
     parser.add_argument("--timeout", type=int, default=300)
+    add_stream_output_argument(parser)
     args = parser.parse_args()
     if not TOPOLOGY.exists():
-        raise SystemExit("Run scripts/build_systems.py first")
+        raise SystemExit("Run 'pixi run build-systems' first")
 
     sponge = resolve_sponge(args.sponge)
     run_root = ROOT / "runs" / f"ala12-{args.profile}"
@@ -56,31 +77,29 @@ def main() -> int:
     for stage in stages:
         case_dir = run_root / stage
         copy_topology(case_dir)
-        # The checked-in Ala12 teaching protocol is also the source of the
-        # current reference figure; keep one canonical mdin set.
-        config = ROOT / "configs" / "ala12" / "teaching" / f"{stage}.spg.toml"
-        shutil.copy2(config, case_dir / "mdin.spg.toml")
+        write_stage_config(args.profile, stage, case_dir / "mdin.spg.toml")
         if previous is not None:
             shutil.copy2(previous / "restart_coordinate.txt", case_dir / "start_coordinate.txt")
             velocity = previous / "restart_velocity.txt"
             if velocity.exists():
                 shutil.copy2(velocity, case_dir / "start_velocity.txt")
         started = time.monotonic()
-        completed = subprocess.run(
+        if args.stream_output:
+            print(f"\n=== Ala12 stage: {stage} ===", flush=True)
+        completed = run_command(
             [str(sponge), "-mdin", "mdin.spg.toml"],
             cwd=case_dir,
-            check=False,
-            capture_output=True,
-            text=True,
             timeout=args.timeout,
+            stream_output=args.stream_output,
+            tail_lines=6,
         )
         result = {
             "stage": stage,
             "returncode": completed.returncode,
             "passed": completed.returncode == 0 and (case_dir / "mdout.txt").exists(),
             "wall_seconds": round(time.monotonic() - started, 4),
-            "stdout_tail": completed.stdout.splitlines()[-6:],
-            "stderr_tail": completed.stderr.splitlines()[-6:],
+            "stdout_tail": completed.stdout_tail,
+            "stderr_tail": completed.stderr_tail,
         }
         results.append(result)
         if not result["passed"]:

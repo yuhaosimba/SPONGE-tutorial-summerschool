@@ -5,6 +5,32 @@
 - 显式 TIP3P 水中的丙氨酸十二肽，AMBER ff19SB
 - 真空 `ACE–ALA–NME` 丙氨酸二肽，AMBER ff19SB。
 
+## 课程安排
+
+课上完成环境配置、体系构建、短轨迹模拟和分析流程：
+
+| 内容 | 课堂参数 | 命令 | 主要输出 |
+|---|---|---|---|
+| 环境检查 | SPONGE、Xponge 1.7.1、绘图环境 | `pixi run check-env` | 环境检查报告 |
+| 构建体系 | Ala12 显式水；真空丙氨酸二肽 | `pixi run build-systems` | `data/generated/` |
+| Ala12 平衡 | 5000 步最小化；50 ps NVT；100 ps NPT | `pixi run ala12-teaching` | 温度、势能、密度和压力 |
+| 二肽采样 | 100 ps 公共平衡；200 ps Normal MD；200 ps MetaD | `pixi run alad-teaching` | φ/ψ 采样和 MetaD 偏置 |
+| Umbrella/WHAM | 24 × 50 ps | `pixi run umbrella-teaching` | 窗口分布、重叠和一维 PMF |
+| 作图 | teaching 结果 | `pixi run plot-teaching` | `results/figures/alad_teaching_sampling_comparison.png` |
+
+课后运行延长参数并检查结果对模拟长度的依赖：
+
+| 内容 | 课后参数 | 命令 | 检查项 |
+|---|---|---|---|
+| Ala12 延长平衡 | 50 ps NVT；500 ps NPT | `pixi run ala12-reference` | 分块温度、密度、势能和压力 |
+| 二肽长轨迹 | 2 ns Normal MD；2 ns MetaD | `pixi run alad-reference` | φ/ψ 覆盖、跨区事件和分块差异 |
+| Umbrella 长窗口 | 24 × 500 ps | `pixi run umbrella-reference` | 相邻窗口重叠、分块 PMF |
+| 参考图 | reference 结果 | `pixi run plot-reference` | teaching/reference 图形差异 |
+
+课后报告应说明平衡区间、丢弃帧、窗口重叠和分块结果。可增加独立随机种子。`reference` 是延长基线，不自动代表折叠或自由能已经收敛。
+
+`extensions/si_edip/` 中的硅晶体 NVT、RDF、键角分布和空位迁移分析作为拓展选做，不占用课堂主线时间。
+
 克隆或复制教程仓库后，进入仓库根目录：
 
 ```bash
@@ -12,6 +38,8 @@ cd SPONGE-hands-on-tutorial
 ```
 
 运行脚本会重建对应的 `runs/<case>` 目录。需要保留旧结果时，先复制该目录。
+
+三个模拟任务默认实时显示 SPONGE 命令行输出，并在阶段或窗口开始时打印标题。批处理时可直接运行对应 Python 脚本并传入 `--no-stream-output`。
 
 # 第一部分　环境配置
 
@@ -119,7 +147,7 @@ Linux、macOS 和 Windows 均可使用 `conda.spongemm.cn` 提供的 Pixi 安装
 
 ```bash
 pixi run check-env
-pixi run build-teaching
+pixi run build-systems
 pixi run validate-all
 ```
 
@@ -157,7 +185,7 @@ NALA + ALA × 10 + CALA
 ## 2.2 用 Xponge 构建体系
 
 ```bash
-pixi run build-teaching
+pixi run build-systems
 ```
 
 脚本中的主要代码：
@@ -167,11 +195,9 @@ import Xponge
 import Xponge.forcefield.amber.ff19sb
 import Xponge.forcefield.amber.tip3p
 
-residue_types = Xponge.ResidueType.get_all_types()
-globals().update(residue_types)
-
 ala12 = Xponge.get_peptide_from_sequence("AAAAAAAAAAAA")
-ala12 = Xponge.add_solvent_box(ala12, WAT, 10.0)
+wat = Xponge.ResidueType.get_type("WAT")
+ala12 = Xponge.add_solvent_box(ala12, wat, 10.0)
 Xponge.save_pdb(ala12, "ALA12.pdb")
 Xponge.save_sponge_input(ala12, "ALA12", dirname="data/generated/ala12")
 ```
@@ -203,7 +229,7 @@ ALA12.pdb
 |---|---:|---:|---:|---:|---|
 | `00_minimize` | minimization | 5000 | — | — | — |
 | `01_nvt_heat` | NVT | 50000 | 1 fs | 50 ps | 300 K |
-| `02_npt` | NPT | 250000 | 2 fs | 500 ps | 300 K、1 bar |
+| `02_npt` | NPT | 50000 | 2 fs | 100 ps | 300 K、1 bar |
 
 配置文件位于 `configs/ala12/teaching/`。
 
@@ -260,12 +286,12 @@ restart = 1000
 
 ## 2.6 NPT mdin
 
-NPT 使用一个 250000 步的阶段：
+课堂任务使用一个 50000 步的 NPT 阶段：
 
 ```toml
 md_name = "Ala12 NPT"
 mode = "npt"
-step_limit = 250000
+step_limit = 50000
 dt = 0.002
 
 default_in_file_prefix = "ALA12"
@@ -275,7 +301,6 @@ velocity_in_file = "start_velocity.txt"
 target_temperature = 300.0
 target_pressure = 1.0
 print_zeroth_frame = true
-print_pressure = true
 
 [constrain]
 mode = "SHAKE"
@@ -293,7 +318,7 @@ trajectory = 1000
 restart = 1000
 ```
 
-`dt = 0.002 ps`，250000 步对应 500 ps。延长到 10 ns 时，将 `step_limit` 改为 `5000000`。
+`dt = 0.002 ps`，50000 步对应 100 ps。`reference` 任务读取 `configs/ala12/reference-overrides.toml`，将 NPT 延长到 250000 步（500 ps）。延长到 10 ns 时，将 `step_limit` 设为 `5000000`。
 
 ## 2.7 运行三个阶段
 
@@ -338,6 +363,12 @@ restart_velocity.txt   续算速度
 
 总报告位于 `runs/ala12-teaching/report.json`。
 
+生成仓库参考结果时运行：
+
+```bash
+pixi run ala12-reference
+```
+
 ## 2.9 热力学曲线
 
 仓库包含由 `reference` 档生成的热力学图：
@@ -350,7 +381,7 @@ results/figures/ala12_reference_thermodynamics.png
 
 ![Ala12 NVT 和 NPT 热力学曲线](results/figures/ala12_reference_thermodynamics.png)
 
-该图来自 10 Å TIP3P 水层体系：50 ps NVT 和 500 ps NPT。图中给出温度、势能、密度和压力；当前轨迹用于课堂分析，不作为折叠平衡结论。
+该图来自 `reference` 档的 10 Å TIP3P 水层体系：50 ps NVT 和 500 ps NPT。图中给出温度、势能、密度和压力，不作为折叠平衡结论。
 
 检查温度、势能、密度和压力。压力使用时间平均，不使用单帧值。密度或势能仍有持续漂移时，延长 NPT 平衡。
 
@@ -388,7 +419,7 @@ pressure = npt.pressure
 - 各残基 φ/ψ
 - 构象聚类。
 
-显式水轨迹先进行 PBC whole-molecule 处理，再对齐肽链。500 ps 通常只覆盖早期松弛。折叠分析需要更长轨迹和独立随机种子。
+显式水轨迹先进行 PBC whole-molecule 处理，再对齐肽链。课堂任务的 100 ps NPT 用于练习平衡和分析流程；参考任务的 500 ps 通常也只覆盖早期松弛。折叠分析需要更长轨迹和独立随机种子。
 
 # 第三部分　丙氨酸二肽增强采样
 
@@ -405,7 +436,7 @@ pressure = npt.pressure
 构建体系：
 
 ```bash
-pixi run build-teaching
+pixi run build-systems
 ```
 
 φ/ψ 使用零基原子索引：
@@ -438,11 +469,11 @@ Normal MD 和 MetaD 使用 60 Å 周期空盒及 8 Å cutoff。当前 SPONGE 2.0
 
 两种方法共享 100 ps NVT 平衡。生产阶段从同一份坐标和速度开始。
 
-| 运行 | 步数 | dt | 时间 | CV 文件 |
+| 运行 | teaching | reference | dt | CV 文件 |
 |---|---:|---:|---:|---|
-| 公共平衡 | 100000 | 1 fs | 100 ps | `cv-normal.toml` |
-| Normal MD | 2000000 | 1 fs | 2 ns | `cv-normal.toml` |
-| MetaD | 2000000 | 1 fs | 2 ns | `cv-meta.toml` |
+| 公共平衡 | 100000 步（100 ps） | 100000 步（100 ps） | 1 fs | `cv-normal.toml` |
+| Normal MD | 200000 步（200 ps） | 2000000 步（2 ns） | 1 fs | `cv-normal.toml` |
+| MetaD | 200000 步（200 ps） | 2000000 步（2 ns） | 1 fs | `cv-meta.toml` |
 
 公共 `mdin` 模板：
 
@@ -539,15 +570,21 @@ atom = [6, 8, 14, 16]
 运行 Normal MD 和 MetaD：
 
 ```bash
-pixi run alad-reference
+pixi run alad-teaching
 ```
 
 输出目录：
 
 ```text
-runs/alad-reference/equilibration/
-runs/alad-reference/normal-md/
-runs/alad-reference/meta/
+runs/alad-teaching/equilibration/
+runs/alad-teaching/normal-md/
+runs/alad-teaching/meta/
+```
+
+课后延长轨迹：
+
+```bash
+pixi run alad-reference
 ```
 
 MetaD 主要输出：
@@ -595,18 +632,18 @@ U_bias(ψ) = 2w[1 - cos(ψ - ψ0)]
 U_bias(ψ) ≈ w(ψ - ψ0)^2
 ```
 
-Reference 设置：
+两档设置：
 
-| 项目 | 值 |
-|---|---:|
-| 窗口数 | 24 |
-| 中心范围 | `[-π, π)` |
-| 每窗步数 | 500000 |
-| 每窗时间 | 500 ps |
-| `dt` | 1 fs |
-| `w` | 10 kcal/mol |
-| burn-in | 20% |
-| WHAM bins | 72 |
+| 项目 | teaching | reference |
+|---|---:|---:|
+| 窗口数 | 24 | 24 |
+| 中心范围 | `[-π, π)` | `[-π, π)` |
+| 每窗步数 | 50000 | 500000 |
+| 每窗时间 | 50 ps | 500 ps |
+| `dt` | 1 fs | 1 fs |
+| `w` | 10 kcal/mol | 10 kcal/mol |
+| burn-in | 20% | 20% |
+| WHAM bins | 72 | 72 |
 
 运行器复制 `ALAD_dihedral.txt`，在每个运行副本中加入周期二面角势。原始 Xponge 拓扑不变。
 
@@ -643,10 +680,10 @@ restart = 500000
 
 窗口种子为 `2026 + 窗口编号`。非周期真空计算使用 999 Å sentinel box。
 
-运行 Umbrella 和 Xponge WHAM：
+课堂运行 Umbrella 和 Xponge WHAM：
 
 ```bash
-pixi run umbrella-reference
+pixi run umbrella-teaching
 ```
 
 脚本从 `mdcrd.dat` 计算 ψ，丢弃前 20%，再调用 `Xponge.analysis.wham.WHAM`。
@@ -654,20 +691,45 @@ pixi run umbrella-reference
 输出：
 
 ```text
-runs/umbrella-reference/window-00/ ... window-23/
-runs/umbrella-reference/wham.dat
-runs/umbrella-reference/report.json
+runs/umbrella-teaching/window-00/ ... window-23/
+runs/umbrella-teaching/wham.dat
+runs/umbrella-teaching/report.json
+```
+
+课后延长每个窗口：
+
+```bash
+pixi run umbrella-reference
 ```
 
 查看窗口状态和重叠：
 
 ```bash
-pixi run python -c "import json,pathlib; r=json.loads(pathlib.Path('runs/umbrella-reference/report.json').read_text()); print('execution_passed =',r['execution_passed']); print('windows =',r['window_count']); print('overlap =',r['analysis'].get('adjacent_histogram_overlap')); print('WHAM finite fraction =',r['analysis'].get('wham_finite_fraction'))"
+pixi run python -c "import json,pathlib; r=json.loads(pathlib.Path('runs/umbrella-teaching/report.json').read_text()); print('execution_passed =',r['execution_passed']); print('windows =',r['window_count']); print('overlap =',r['analysis'].get('adjacent_histogram_overlap')); print('WHAM finite fraction =',r['analysis'].get('wham_finite_fraction'))"
 ```
 
 检查相邻窗口、`+π/-π` 首尾窗口和各窗口中心跟随情况。弱重叠区域需要补窗或调整 `w`。
 
 ## 3.6 作图和数据处理
+
+课堂任务完成后运行：
+
+```bash
+pixi run plot-teaching
+```
+
+输出：
+
+```text
+results/figures/alad_teaching_sampling_comparison.png
+results/teaching-summary.json
+```
+
+![丙氨酸二肽教学档的采样、MetaD 诊断面和 WHAM PMF](results/figures/alad_teaching_sampling_comparison.png)
+
+该图使用 200 ps Normal MD、200 ps MetaD 和 24 × 50 ps Umbrella。Normal MD 只覆盖局部构象区；MetaD 扩大了 φ/ψ 覆盖。WHAM 曲线用于课堂演示，不作为收敛 PMF。
+
+参考任务完成后运行：
 
 ```bash
 pixi run plot-reference
