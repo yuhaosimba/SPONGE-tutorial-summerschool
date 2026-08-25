@@ -407,7 +407,7 @@ pixi run analyze-ala12-production
 
 ## 2.10 热力学分析脚本
 
-使用 `Xponge.analysis.MdoutReader` 读取 `mdout.txt`。其中 `****` 会转换为 `NaN`：
+使用 `Xponge.analysis.MdoutReader` 读取 `mdout.txt`：
 
 ```python
 from Xponge.analysis import MdoutReader
@@ -626,21 +626,27 @@ pixi run analyze-alad-teaching
 
 ```text
 results/figures/alad_teaching_sampling.png
-results/figures/alad_teaching_metad_surface.png
+results/figures/alad_teaching_free_energy_comparison.png
 results/alad-teaching-summary.json
 ```
 
-production 使用 `pixi run analyze-alad-production`，MetaD 参考图为 `results/figures/alad_production_metad_surface.png`。
+production 使用 `pixi run analyze-alad-production`，参考图为 `results/figures/alad_production_free_energy_comparison.png`。
 
-左图为最终累积偏置 `Vbias(φ,ψ)`。右图按
+左图由 Normal MD 的二维占据概率计算：
 
 ```text
-F(φ,ψ) ≈ -Vbias(φ,ψ) + C
+F_NMD(φ,ψ) = -kBT ln P(φ,ψ) + C
 ```
 
-绘制相对自由能估计，并将最低值平移到 0 kcal/mol。它不是体系的瞬时势能面。当前数据是 2 ns 单次运行，尚未完成重加权和收敛检验，因此称为 Ramachandran 诊断面。
+右图由 MetaD 最终累积偏置计算：
 
-两处 `-Vbias` 图使用相同的 `magma` 色标和数值范围：深色表示低相对自由能，浅色表示高相对自由能。`Meta_Potential.txt` 读取为 `[psi, phi]` 网格；横轴为 φ，纵轴为 ψ。
+```text
+F_MetaD(φ,ψ) ≈ -Vbias(φ,ψ) + C
+```
+
+两张图的最低值平移到 0 kcal/mol，使用相同的色标和数值范围。Normal MD 的未采样区域留白；MetaD 结果尚未重加权。当前数据是 2 ns 单次运行，两个面都只用于诊断采样，不作为已收敛的自由能面。
+
+深色表示低相对自由能，浅色表示高相对自由能。`Meta_Potential.txt` 读取为 `[psi, phi]` 网格；横轴为 φ，纵轴为 ψ。
 
 ## 3.5 周期 Umbrella Sampling
 
@@ -681,10 +687,8 @@ step_limit = 500000
 dt = 0.001
 cutoff = 999.0
 default_in_file_prefix = "ALAD"
-cv_in_file = "cv.toml"
 target_temperature = 300.0
 print_zeroth_frame = true
-dont_check_input = true
 
 [constrain]
 mode = "SHAKE"
@@ -703,7 +707,7 @@ trajectory = 500
 restart = 500000
 ```
 
-课堂窗口使用 `inputs/alad/teaching/03_umbrella.spg.toml`，其中 `step_limit = 50000`、输出间隔为 100 步。运行脚本将各窗口种子设置为 `2026 + 窗口编号`。非周期真空计算使用 999 Å sentinel box。
+课堂窗口使用 `inputs/alad/teaching/03_umbrella.spg.toml`，其中 `step_limit = 50000`、输出间隔为 100 步。运行脚本将各窗口种子设置为 `2026 + 窗口编号`。非周期真空计算使用 999 Å sentinel box。Umbrella 不读取 `cv.toml`；φ/ψ 由分析脚本从 `mdcrd.dat` 轨迹重新计算。
 
 课堂运行 Umbrella：
 
@@ -785,9 +789,9 @@ results/figures/alad_production_sampling_comparison.png
 
 上排依次为 Normal MD、MetaD 和 Umbrella 的 φ/ψ 采样点。下排为 MetaD 的 `-Vbias` Ramachandran 诊断面、Umbrella 窗口 ψ 分布和 Xponge WHAM 得到的一维 ψ PMF。Umbrella 点的颜色表示窗口中心 ψ0。Ramachandran 面中深色为低相对自由能，浅色为高相对自由能。
 
-MetaD 累积偏置及其二维诊断面可单独查看：
+Normal MD 占据自由能与 MetaD 二维诊断面可单独对比：
 
-![丙氨酸二肽 MetaD 累积偏置和二维诊断面](results/figures/alad_production_metad_surface.png)
+![丙氨酸二肽 Normal MD 与 MetaD 二维诊断面](results/figures/alad_production_free_energy_comparison.png)
 
 以上结果来自 2 ns Normal MD、2 ns 标准 MetaD 和 24 × 500 ps Umbrella。`-Vbias` 尚未重加权，只作为当前采样长度下的诊断面；WHAM 曲线也需要通过延长窗口、分块和独立重复检查收敛。
 

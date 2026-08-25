@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
+from scripts.analyze_alad import normal_md_free_energy
 from scripts.analysis import (
     dihedral_series,
     free_energy_from_probability,
@@ -63,3 +64,17 @@ def test_metad_grid_uses_psi_rows_and_phi_columns(tmp_path):
     np.testing.assert_allclose(phi, [0, 1])
     np.testing.assert_allclose(psi, [10, 20])
     np.testing.assert_allclose(bias, [[10, 110], [20, 120]])
+
+
+def test_normal_md_free_energy_uses_psi_rows_and_periodic_smoothing():
+    grid = np.linspace(-np.pi, np.pi, 8, endpoint=False)
+    angles = np.array([
+        [-np.pi + 0.01, 0.0],
+        [np.pi - 0.01, 0.0],
+        [-np.pi + 0.02, 0.0],
+    ])
+    surface = normal_md_free_energy(angles, grid, grid)
+    assert surface.shape == (8, 8)
+    assert np.nanmin(surface) == 0.0
+    assert np.isfinite(surface[:, 0]).any()
+    assert np.isfinite(surface[:, -1]).any()

@@ -40,7 +40,7 @@ def test_required_tutorial_files_exist():
         "results/figures/ala12_production_thermodynamics.png",
         "results/figures/alad_production_sampling_comparison.png",
         "results/figures/alad_teaching_sampling_comparison.png",
-        "results/figures/alad_production_metad_surface.png",
+        "results/figures/alad_production_free_energy_comparison.png",
         "scripts/analyze_ala12.py",
         "scripts/analyze_alad.py",
         "scripts/analyze_umbrella.py",
@@ -208,6 +208,9 @@ def test_teaching_umbrella_uses_short_24_window_profile():
     assert teaching["step_limit"] == 50000
     assert teaching["write"]["interval"]["trajectory"] == 100
     assert production["step_limit"] == 500000
+    for document in (teaching, production):
+        assert "cv_in_file" not in document
+        assert "dont_check_input" not in document
 
 
 def test_umbrella_window_only_changes_the_seed(tmp_path):
@@ -219,6 +222,11 @@ def test_umbrella_window_only_changes_the_seed(tmp_path):
     rendered = tomllib.loads(destination.read_text())
     assert rendered["thermostat"]["seed"] == 2033
     assert rendered["step_limit"] == 50000
+
+
+def test_umbrella_runner_does_not_copy_a_cv_input():
+    runner = (ROOT / "scripts/run_umbrella_windows.py").read_text()
+    assert 'case_dir / "cv.toml"' not in runner
 
 
 def test_alad_cv_files_use_current_toml_layout():

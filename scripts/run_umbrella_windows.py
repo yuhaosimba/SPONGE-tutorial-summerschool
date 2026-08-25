@@ -63,7 +63,6 @@ def main() -> int:
 
     mdin_source = INPUTS / args.profile / "03_umbrella.spg.toml"
     mdin_config = tomllib.loads(mdin_source.read_text(encoding="utf-8"))
-    cv_source = INPUTS / "cv-normal.toml"
     window_count = 24
     step_limit = mdin_config["step_limit"]
     weight = 10.0
@@ -80,7 +79,6 @@ def main() -> int:
         for source in TOPOLOGY.glob("ALAD*"):
             shutil.copy2(source, case_dir / source.name)
         add_periodic_torsion_bias(case_dir, float(center), weight)
-        shutil.copy2(cv_source, case_dir / "cv.toml")
         write_window_mdin(mdin_source, case_dir / "mdin.spg.toml", index)
         started = time.monotonic()
         run_environment = os.environ.copy()
