@@ -124,7 +124,7 @@ Windows CPU 将最后一个参数改为 `sponge-cpu`。安装过程下载预编�
 ## 1.4 安装教程环境
 
 ```bash
-git clone https://github.com/yuhaosimba/SPONGE-tutorial-summerschool.git SPONGE-hands-on-tutorial
+git clone https://gitee.com/youmans-yu/sponge-summer-school-2026.git SPONGE-hands-on-tutorial
 cd SPONGE-hands-on-tutorial
 pixi install
 pixi run check-env
