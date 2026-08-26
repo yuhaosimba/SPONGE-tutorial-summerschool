@@ -147,19 +147,8 @@ index-url = "https://pypi.org/simple"
 
 Linux、macOS 和 Windows 均可使用 `conda.spongemm.cn` 提供的 Pixi 安装脚本和 SPONGE Conda 包。教程仓库的 Python Conda 依赖使用 conda-forge，Xponge 使用官方 PyPI；不要为 `pip` 或 PyPI 设置国内镜像。
 
-## 1.6 检查环境
 
-运行：
-
-```bash
-pixi run check-env
-pixi run build-systems
-pixi run validate-all
-```
-
-检查 JSON 中的缺失动态库和运行探针。`validate-all` 检查环境、配置、讲义和分析代码，不启动完整模拟。
-
-## 1.7 仓库目录
+## 1.6 仓库目录
 
 ```text
 inputs/           各任务实际使用的 SPONGE mdin 和 CV 输入
